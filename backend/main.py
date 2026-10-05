@@ -1,77 +1,111 @@
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
-from typing import List
+from backend.dynamodb_client import (
+    get_all_courses,
+    get_course_by_id,
+    add_course,
+    update_course,
+    delete_course
+)
 
-from backend.course_data import courses
+from pydantic import BaseModel
+
+
+class Course(BaseModel):
+    course_id: str
+    course_name: str
+    credits: int
+    department: str
+    description: str
 
 app = FastAPI(
-    title="Cloud Course Planner & AI Academic Advisor"
+    title="Cloud Course Planner API",
+    description="API for course planning and AI academic advising",
+    version="1.0.0"
 )
 
 
-class CoursePlan(BaseModel):
-    student_id: str
-    semester: str
-    course_ids: List[str]
-
-
 @app.get("/")
-def home():
-    return {
-        "message": "Cloud Course Planner API is running!"
-    }
+def root():
+    return {"message": "Cloud Course Planner API is running!"}
 
 
 @app.get("/health")
 def health_check():
-    return {
-        "status": "healthy"
-    }
+    return {"status": "healthy"}
 
 
 @app.get("/courses")
-def get_courses():
+def courses():
+    courses = get_all_courses()
     return {
+        "source": "DynamoDB",
+        "count": len(courses),
         "courses": courses
     }
 
+
 @app.get("/courses/{course_id}")
-def get_course(course_id: str):
-    for course in courses:
-        if course["course_id"].lower() == course_id.lower():
-            return course
+def course_detail(course_id: str):
+    course = get_course_by_id(course_id)
 
-    raise HTTPException(
-        status_code=404,
-        detail="Course not found"
-    )
-
-@app.post("/plans")
-def create_plan(plan: CoursePlan):
-    selected_courses = []
-
-    for course_id in plan.course_ids:
-        course = next(
-            (
-                course for course in courses
-                if course["course_id"].lower() == course_id.lower()
-            ),
-            None
-        )
-
-        if course is None:
-            raise HTTPException(
-                status_code=404,
-                detail=f"Course {course_id} not found"
-            )
-
-        selected_courses.append(course)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
 
     return {
-        "student_id": plan.student_id,
-        "semester": plan.semester,
-        "courses": selected_courses,
-        "total_credits": sum(
-            course["credits"] for course in selected_courses
+        "source": "DynamoDB",
+        "course": course
+    }
+
+@app.post("/courses")
+def create_course(course: Course):
+    existing_course = get_course_by_id(course.course_id)
+
+    if existing_course:
+        raise HTTPException(
+            status_code=409,
+            detail="Course already exists"
         )
+
+    new_course = add_course(course.model_dump())
+
+    return {
+        "message": "Course added successfully",
+        "course": new_course
+    }
+
+@app.put("/courses/{course_id}")
+def edit_course(course_id: str, course: Course):
+    existing_course = get_course_by_id(course_id)
+
+    if not existing_course:
+        raise HTTPException(
+            status_code=404,
+            detail="Course not found"
+        )
+
+    updated_course = update_course(
+        course_id,
+        course.model_dump()
+    )
+
+    return {
+        "message": "Course updated successfully",
+        "course": updated_course
+    }
+
+@app.delete("/courses/{course_id}")
+def remove_course(course_id: str):
+    existing_course = get_course_by_id(course_id)
+
+    if not existing_course:
+        raise HTTPException(
+            status_code=404,
+            detail="Course not found"
+        )
+
+    deleted_course = delete_course(course_id)
+
+    return {
+        "message": "Course deleted successfully",
+        "course": deleted_course
     }

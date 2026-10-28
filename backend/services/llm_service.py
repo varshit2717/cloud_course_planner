@@ -10,17 +10,11 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 
 load_dotenv(
     BASE_DIR / ".env",
-    override=True
+    override=False
 )
 
 OPENROUTER_API_KEY = os.getenv(
     "OPENROUTER_API_KEY"
-)
-
-
-client = OpenAI(
-    api_key=OPENROUTER_API_KEY,
-    base_url="https://openrouter.ai/api/v1"
 )
 
 
@@ -87,6 +81,10 @@ INSTRUCTIONS:
 """
 
     try:
+        client = OpenAI(
+            api_key=OPENROUTER_API_KEY,
+            base_url="https://openrouter.ai/api/v1"
+        )
 
         response = client.chat.completions.create(
             model="openai/gpt-4o-mini",

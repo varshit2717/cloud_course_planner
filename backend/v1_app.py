@@ -1,5 +1,6 @@
 
 from fastapi import FastAPI, HTTPException, Response
+from backend.monitoring.cloudwatch import CloudWatchMiddleware
 
 from backend.schemas.recommendation import (
     RecommendationRequest,
@@ -10,6 +11,7 @@ from backend.services.recommendation_v1 import (
 )
 
 app = FastAPI(title="Course Recommendations v1")
+app.add_middleware(CloudWatchMiddleware, version="v1")
 
 
 @app.get("/health")

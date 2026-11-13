@@ -1,44 +1,9 @@
-# import os
-# from fastapi import FastAPI, HTTPException, Response
-
-# from backend.schemas.recommendation import (
-#     RecommendationRequest,
-#     RecommendationResponse,
-# )
-# from backend.services.recommendation_v2 import (
-#     recommend_courses_v2,
-# )
-
-# app = FastAPI(title="Course Recommendations v2")
-
-
-# @app.get("/health")
-# def health():
-#     return {"status": "healthy", "version": "v2"}
-
-
-# @app.post(
-#     "/courses/recommendations",
-#     response_model=RecommendationResponse,
-# )
-# def recommendations(
-#     request: RecommendationRequest,
-#     response: Response,
-# ):
-#     response.headers["X-Service-Version"] = "v2"
-
-#     try:
-#         return recommend_courses_v2(request.completed_courses)
-#     except Exception:
-#         raise HTTPException(
-#             status_code=503,
-#             detail="AI recommendation service unavailable.",
-#         )
-
 import os
 import logging
 
 from fastapi import FastAPI, HTTPException, Response
+
+from backend.monitoring.cloudwatch import CloudWatchMiddleware
 
 from backend.schemas.recommendation import (
     RecommendationRequest,
@@ -52,6 +17,7 @@ from backend.services.recommendation_v2 import (
 logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Course Recommendations v2")
+app.add_middleware(CloudWatchMiddleware, version="v2")
 
 
 @app.get("/health")

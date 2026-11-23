@@ -7,6 +7,10 @@ from botocore.exceptions import BotoCoreError, ClientError
 
 from backend.monitoring.bedrock_metrics import record_bedrock_usage
 
+from backend.monitoring.bedrock_cost import (
+    record_bedrock_request_cost,
+)
+
 from backend.services.course_service import get_all_courses
 from backend.services.recommendation_v1 import (
     recommend_courses_v1,
@@ -213,6 +217,12 @@ def recommend_courses_v2(completed_courses: list[str]) -> dict:
                 flush=True,
             )
 
+            record_bedrock_request_cost(
+                model_id=MODEL_ID,
+                input_tokens=total_input_tokens,
+                output_tokens=total_output_tokens,
+            )
+
             return validated_result
 
         if stop_reason != "tool_use":
@@ -298,6 +308,12 @@ def recommend_courses_v2(completed_courses: list[str]) -> dict:
     print(
         f"TOTAL OUTPUT TOKENS: {total_output_tokens}",
         flush=True,
+    )
+
+    record_bedrock_request_cost(
+        model_id=MODEL_ID,
+        input_tokens=total_input_tokens,
+        output_tokens=total_output_tokens,
     )
 
     return validated_result

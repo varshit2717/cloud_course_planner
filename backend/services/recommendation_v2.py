@@ -5,6 +5,8 @@ import os
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
 
+from backend.monitoring.bedrock_metrics import record_bedrock_usage
+
 from backend.services.course_service import get_all_courses
 from backend.services.recommendation_v1 import (
     recommend_courses_v1,
@@ -157,6 +159,11 @@ def recommend_courses_v2(completed_courses: list[str]) -> dict:
             ) from error
 
         usage = response.get("usage", {})
+
+        record_bedrock_usage(
+            model_id=MODEL_ID,
+            usage=usage
+        )
 
         total_input_tokens += usage.get(
             "inputTokens", 0

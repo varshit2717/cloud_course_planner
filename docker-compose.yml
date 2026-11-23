@@ -18,6 +18,7 @@ services:
       V2_URL: http://v2:8000
       V2_PERCENT: ${V2_PERCENT:-0}
       CANARY_ADMIN_TOKEN: ${CANARY_ADMIN_TOKEN}
+      CLOUDWATCH_LOGGING_ENABLED: "true"
     depends_on:
       - v1
       - v2

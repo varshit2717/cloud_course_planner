@@ -6,6 +6,12 @@ import random
 import time
 from collections import deque
 
+from backend.monitoring.gateway_metrics import (
+    record_gateway_request,
+    record_correctness,
+    record_canary_state,
+)
+
 import httpx
 from fastapi import (
     FastAPI,
@@ -83,6 +89,8 @@ ROLLBACKS = Counter(
 
 CANARY_WEIGHT.set(v2_percent)
 
+record_canary_state(v2_percent)
+
 
 def percentile95(values):
     ordered = sorted(values)
@@ -132,10 +140,20 @@ def rollback(reason):
 
     v2_percent = 0
     rollback_reason = reason
+
     CANARY_WEIGHT.set(0)
     ROLLBACKS.inc()
 
-    logger.error("CANARY ROLLBACK: %s", reason)
+    record_canary_state(
+        percentage=0,
+        rollback=True,
+        reason=reason
+    )
+
+    logger.error(
+        "CANARY ROLLBACK: %s",
+        reason
+    )
 
 
 async def record_v2(success, latency, reason=None):
@@ -188,6 +206,7 @@ async def canary_status():
         }
 
 
+
 @app.post("/admin/canary/{percentage}")
 async def set_canary(
     percentage: int,
@@ -204,22 +223,38 @@ async def set_canary(
         )
 
     async with state_lock:
-        # Changing stages resets the rolling sample window.
+
+        # Determine rollback before changing traffic.
+        is_rollback = (
+            percentage == 0 and v2_percent != 0
+        )
+
+        # Reset samples when changing canary stages.
         if percentage != v2_percent:
             samples.clear()
             rollback_reason = None
 
-        if percentage == 0 and v2_percent != 0:
+        # Record manual rollback.
+        if is_rollback:
             ROLLBACKS.inc()
             rollback_reason = "Manual rollback"
 
+        # Update traffic distribution.
         v2_percent = percentage
         CANARY_WEIGHT.set(percentage)
+
+        # Emit CloudWatch EMF metrics.
+        record_canary_state(
+            percentage=percentage,
+            rollback=is_rollback,
+            reason=rollback_reason
+        )
 
     return {
         "v1_percent": 100 - percentage,
         "v2_percent": percentage,
     }
+
 
 
 @app.get("/metrics")
@@ -297,6 +332,10 @@ async def recommendations(
                     )
                 ).inc()
 
+                record_correctness(
+                    passed=(failure_reason is None)
+                    )
+
                 if failure_reason:
                     status = 503
                     raise HTTPException(
@@ -337,6 +376,12 @@ async def recommendations(
         ).inc()
 
         LATENCY.labels(version=version).observe(elapsed)
+
+        record_gateway_request(
+            version=version,
+            status=status,
+            elapsed_seconds=elapsed
+        )
 
         if version == "v2":
             await record_v2(

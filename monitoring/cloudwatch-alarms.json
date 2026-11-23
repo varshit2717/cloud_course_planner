@@ -1,0 +1,97 @@
+[
+  {
+    "AlarmName": "CCP-v2-HighErrorRate",
+    "AlarmDescription": "v2 error rate exceeds 5% with at least 10 requests",
+    "ComparisonOperator": "GreaterThanThreshold",
+    "Threshold": 5.0,
+    "EvaluationPeriods": 1,
+    "DatapointsToAlarm": 1,
+    "TreatMissingData": "notBreaching",
+    "ActionsEnabled": false,
+    "Metrics": [
+      {
+        "Id": "errors",
+        "MetricStat": {
+          "Metric": {
+            "Namespace": "CloudCoursePlanner/Gateway",
+            "MetricName": "ErrorCount",
+            "Dimensions": [
+              {
+                "Name": "Version",
+                "Value": "v2"
+              }
+            ]
+          },
+          "Period": 60,
+          "Stat": "Sum"
+        },
+        "ReturnData": false
+      },
+      {
+        "Id": "requests",
+        "MetricStat": {
+          "Metric": {
+            "Namespace": "CloudCoursePlanner/Gateway",
+            "MetricName": "RequestCount",
+            "Dimensions": [
+              {
+                "Name": "Version",
+                "Value": "v2"
+              }
+            ]
+          },
+          "Period": 60,
+          "Stat": "Sum"
+        },
+        "ReturnData": false
+      },
+      {
+        "Id": "errorrate",
+        "Expression": "IF(requests>=10,100*errors/requests,0)",
+        "Label": "v2 error rate (%)",
+        "ReturnData": true
+      }
+    ]
+  },
+  {
+    "AlarmName": "CCP-v2-HighP95Latency",
+    "AlarmDescription": "v2 p95 response latency exceeds 30000 ms",
+    "ComparisonOperator": "GreaterThanThreshold",
+    "Threshold": 30000.0,
+    "EvaluationPeriods": 1,
+    "DatapointsToAlarm": 1,
+    "TreatMissingData": "notBreaching",
+    "ActionsEnabled": false,
+    "Namespace": "CloudCoursePlanner/Gateway",
+    "MetricName": "LatencyMs",
+    "Dimensions": [
+      {
+        "Name": "Version",
+        "Value": "v2"
+      }
+    ],
+    "ExtendedStatistic": "p95",
+    "Period": 60,
+    "EvaluateLowSampleCountPercentile": "ignore"
+  },
+  {
+    "AlarmName": "CCP-v2-CorrectnessFailure",
+    "AlarmDescription": "At least one v2 correctness comparison failed",
+    "ComparisonOperator": "GreaterThanThreshold",
+    "Threshold": 0.0,
+    "EvaluationPeriods": 1,
+    "DatapointsToAlarm": 1,
+    "TreatMissingData": "notBreaching",
+    "ActionsEnabled": false,
+    "Namespace": "CloudCoursePlanner/Gateway",
+    "MetricName": "CorrectnessFailed",
+    "Dimensions": [
+      {
+        "Name": "Version",
+        "Value": "v2"
+      }
+    ],
+    "Statistic": "Sum",
+    "Period": 60
+  }
+]

@@ -158,3 +158,11 @@ def test_correctness_failure_rollback():
     assert gateway.rollback_reason == (
         "v2 correctness mismatch"
     )
+
+
+def test_web_ui_served():
+    with TestClient(gateway.app) as client:
+        response = client.get("/")
+        assert response.status_code == 200
+        assert "Cloud Course Planner" in response.text
+        assert client.get("/static/app.js").status_code == 200

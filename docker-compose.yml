@@ -19,6 +19,7 @@ services:
       V2_PERCENT: ${V2_PERCENT:-0}
       CANARY_ADMIN_TOKEN: ${CANARY_ADMIN_TOKEN}
       CLOUDWATCH_LOGGING_ENABLED: "true"
+      CLOUDWATCH_LOG_OUTPUT: stdout
     depends_on:
       - v1
       - v2

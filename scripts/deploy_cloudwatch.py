@@ -14,7 +14,7 @@ import boto3
 ROOT = Path(__file__).resolve().parents[1]
 ALARMS = ROOT / "monitoring" / "cloudwatch-alarms.json"
 DASHBOARD = ROOT / "monitoring" / "cloudwatch-dashboard.json"
-DASHBOARD_NAME = "CloudCoursePlanner-Canary"
+DASHBOARD_NAME = "CloudCoursePlanner-Monitoring"
 
 
 def main():

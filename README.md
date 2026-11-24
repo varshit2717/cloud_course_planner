@@ -40,4 +40,4 @@ Publishing requires `cloudwatch:PutDashboard` and `cloudwatch:PutMetricAlarm`. T
 
 ## Deployment status
 
-The previously shared ECS URL is a live canary gateway: `/canary/status` returned a 100% v1 / 0% v2 split on November 23, 2026. That confirms the gateway, not a successful v2 recommendation or CloudWatch publication. Verify the running task image, service environment, v2 backend health, and CloudWatch resources in AWS before increasing v2 traffic.
+On November 23, 2026, ECS Express Mode deployed task definition `cloud-course-planner-canary:2` in `ca-central-1`. Its gateway, v1, and v2 containers all reported healthy. The public [course planner](https://cl-bd80db73859645b0bc23771d568b8f25.ecs.ca-central-1.on.aws/) served the UI and a v1 recommendation successfully. `/canary/status` still reported 100% v1 / 0% v2, so a successful v2 recommendation remains unverified. CloudWatch dashboard `CloudCoursePlanner-Monitoring` and the three `CCP-v2-*` alarms exist; the alarms have actions disabled and send no notifications. Gateway EMF events were verified in CloudWatch Logs.

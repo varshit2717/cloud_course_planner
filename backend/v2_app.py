@@ -13,6 +13,9 @@ from backend.schemas.recommendation import (
 from backend.services.recommendation_v2 import (
     recommend_courses_v2,
 )
+from backend.services.recommendation_v1 import (
+    UnknownCompletedCoursesError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +66,12 @@ def recommendations(
         return recommend_courses_v2(
             request.completed_courses
         )
+
+    except UnknownCompletedCoursesError as error:
+        raise HTTPException(
+            status_code=422,
+            detail=str(error),
+        ) from error
 
     except HTTPException:
         raise

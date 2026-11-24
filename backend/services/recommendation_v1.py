@@ -7,6 +7,16 @@ from backend.services.course_service import (
 import re
 
 
+class UnknownCompletedCoursesError(ValueError):
+    """Raised when a completed course is absent from the catalog."""
+
+    def __init__(self, course_ids: list[str]):
+        self.course_ids = course_ids
+        super().__init__(
+            "Unknown completed course(s): " + ", ".join(course_ids)
+        )
+
+
 def normalize_course_code(course_id: str) -> str:
     """
     Convert COEN 6313, coen6313, and COEN-6313
@@ -22,6 +32,31 @@ def normalize_course_code(course_id: str) -> str:
     return value
 
 
+def normalize_and_validate_completed_courses(
+    completed_courses: list[str],
+    courses: list[dict],
+) -> list[str]:
+    normalized = list(dict.fromkeys(
+        normalize_course_code(course)
+        for course in completed_courses
+    ))
+
+    catalog_ids = {
+        normalize_course_code(course.get("course_id", ""))
+        for course in courses
+        if course.get("course_id")
+    }
+    unknown = [
+        course_id
+        for course_id in normalized
+        if course_id not in catalog_ids
+    ]
+    if unknown:
+        raise UnknownCompletedCoursesError(unknown)
+
+    return normalized
+
+
 def recommend_courses_v1(completed_courses: list[str]) -> dict:
     """
     Deterministic recommendation service (v1).
@@ -34,14 +69,13 @@ def recommend_courses_v1(completed_courses: list[str]) -> dict:
     5. Return a consistent API response.
     """
 
-    normalized_completed = list(dict.fromkeys(
-        normalize_course_code(course)
-        for course in completed_courses
-    ))
+    courses = get_all_courses()
+    normalized_completed = normalize_and_validate_completed_courses(
+        completed_courses,
+        courses,
+    )
 
     completed_set = set(normalized_completed)
-
-    courses = get_all_courses()
 
     recommended_courses = []
 

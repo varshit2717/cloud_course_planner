@@ -1,6 +1,8 @@
 
 import pytest
+from fastapi.testclient import TestClient
 
+from backend import v1_app
 from backend.services import recommendation_v1
 from backend.services import recommendation_v2
 
@@ -8,6 +10,20 @@ from backend.services import recommendation_v2
 # Fake DynamoDB catalog used by all tests.
 # No AWS request will be made.
 COURSES = [
+    {
+        "course_id": "COMP-6481",
+        "course_name": "Programming and Problem Solving",
+        "department": "COMP",
+        "credits": 4,
+        "prerequisites": [],
+    },
+    {
+        "course_id": "COMP-6321",
+        "course_name": "Machine Learning",
+        "department": "COMP",
+        "credits": 4,
+        "prerequisites": [],
+    },
     {
         "course_id": "COEN-6313",
         "course_name": "Programming on Cloud",
@@ -99,6 +115,47 @@ def test_v1_excludes_completed_courses(mock_catalog):
     }
 
     assert "COEN-6313" not in ids
+
+
+def test_v1_rejects_unknown_completed_course(mock_catalog):
+    with pytest.raises(
+        recommendation_v1.UnknownCompletedCoursesError,
+        match=r"Unknown completed course\(s\): COMP-6482",
+    ):
+        recommendation_v1.recommend_courses_v1(["comp-6482"])
+
+
+def test_v1_api_reports_unknown_completed_course(mock_catalog):
+    with TestClient(v1_app.app) as client:
+        response = client.post(
+            "/courses/recommendations",
+            json={"completed_courses": ["comp-6482"]},
+        )
+
+    assert response.status_code == 422
+    assert response.json() == {
+        "detail": "Unknown completed course(s): COMP-6482"
+    }
+
+
+def test_v2_rejects_unknown_course_before_bedrock(
+    mock_catalog,
+    monkeypatch,
+):
+    def unexpected_converse(**kwargs):
+        pytest.fail("Bedrock must not run for an unknown course")
+
+    monkeypatch.setattr(
+        recommendation_v2.bedrock,
+        "converse",
+        unexpected_converse,
+    )
+
+    with pytest.raises(
+        recommendation_v1.UnknownCompletedCoursesError,
+        match=r"Unknown completed course\(s\): COMP-6482",
+    ):
+        recommendation_v2.recommend_courses_v2(["COMP-6482"])
 
 
 def test_bedrock_v2_tool_calling(mock_catalog, monkeypatch):

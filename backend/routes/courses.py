@@ -20,7 +20,10 @@ from backend.services.course_service import (
     check_course_eligibility as check_course_eligibility_service,
 )
 
-from backend.services.recommendation_v1 import recommend_courses_v1
+from backend.services.recommendation_v1 import (
+    UnknownCompletedCoursesError,
+    recommend_courses_v1,
+)
 from backend.services.recommendation_v2 import recommend_courses_v2
 
 from backend.schemas.recommendation import (
@@ -309,6 +312,12 @@ def recommend_courses(request: RecommendationRequest):
             request.completed_courses
         )
 
+    except UnknownCompletedCoursesError as error:
+        raise HTTPException(
+            status_code=422,
+            detail=str(error),
+        ) from error
+
     except Exception as error:
         handle_dynamodb_error(error)
 
@@ -323,6 +332,12 @@ def recommend_courses_ai(request: RecommendationRequest):
         return recommend_courses_v2(
             request.completed_courses
         )
+
+    except UnknownCompletedCoursesError as error:
+        raise HTTPException(
+            status_code=422,
+            detail=str(error),
+        ) from error
 
     except RuntimeError as error:
         raise HTTPException(

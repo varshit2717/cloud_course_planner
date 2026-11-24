@@ -14,7 +14,7 @@ from backend.monitoring.bedrock_cost import (
 from backend.services.course_service import get_all_courses
 from backend.services.recommendation_v1 import (
     recommend_courses_v1,
-    normalize_course_code,
+    normalize_and_validate_completed_courses,
 )
 
 AWS_REGION = os.getenv("AWS_REGION", "ca-central-1")
@@ -89,10 +89,10 @@ def recommend_courses_v2(completed_courses: list[str]) -> dict:
     - The public response matches v1.
     """
 
-    normalized = list(dict.fromkeys(
-        normalize_course_code(course)
-        for course in completed_courses
-    ))
+    normalized = normalize_and_validate_completed_courses(
+        completed_courses,
+        get_all_courses(),
+    )
 
     system_prompt = [
         {

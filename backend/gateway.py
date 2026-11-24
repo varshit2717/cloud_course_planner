@@ -301,9 +301,16 @@ async def recommendations(
             status = backend.status_code
 
             if status != 200:
+                try:
+                    detail = backend.json().get(
+                        "detail",
+                        "Backend failed",
+                    )
+                except (ValueError, AttributeError):
+                    detail = "Backend failed"
                 raise HTTPException(
                     status_code=status,
-                    detail="Backend failed",
+                    detail=detail,
                 )
 
             result = RecommendationResponse.model_validate(

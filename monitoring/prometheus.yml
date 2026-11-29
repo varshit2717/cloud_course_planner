@@ -1,0 +1,10 @@
+
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: "course-planner-gateway"
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - "gateway:8000"

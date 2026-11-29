@@ -20,6 +20,14 @@ from backend.services.course_service import (
     check_course_eligibility as check_course_eligibility_service,
 )
 
+from backend.services.recommendation_v1 import recommend_courses_v1
+from backend.services.recommendation_v2 import recommend_courses_v2
+
+from backend.schemas.recommendation import (
+    RecommendationRequest,
+    RecommendationResponse
+)
+
 router = APIRouter()
 logger = logging.getLogger(__name__)
 
@@ -294,55 +302,33 @@ def check_eligibility_by_course_id(
 # RECOMMEND ELIGIBLE COURSES
 # ------------------------------
 
-@router.post("/recommendations")
-def recommend_courses(request: EligibilityRequest):
+@router.post("/recommendations",response_model = RecommendationResponse)
+def recommend_courses(request: RecommendationRequest):
     try:
-        courses = scan_all_courses()
-
-        completed_courses = normalize_course_ids(
+        return recommend_courses_v1(
             request.completed_courses
         )
 
-        completed_set = set(completed_courses)
+    except Exception as error:
+        handle_dynamodb_error(error)
 
-        recommendations = []
 
-        for course in courses:
-            course_id = course.get(
-                "course_id", ""
-            ).strip().upper()
 
-            if course_id in completed_set:
-                continue
+@router.post(
+    "/recommendations/v2",
+    response_model=RecommendationResponse
+)
+def recommend_courses_ai(request: RecommendationRequest):
+    try:
+        return recommend_courses_v2(
+            request.completed_courses
+        )
 
-            prerequisites = normalize_prerequisites(
-                course.get("prerequisites", [])
-            )
-
-            missing_prerequisites = [
-                prerequisite
-                for prerequisite in prerequisites
-                if prerequisite not in completed_set
-            ]
-
-            if not missing_prerequisites:
-                recommendations.append({
-                    "course_id": course_id,
-                    "course_name": (
-                        course.get("course_name")
-                        or course.get("name")
-                        or course.get("title")
-                    ),
-                    "department": course.get("department"),
-                    "credits": course.get("credits"),
-                    "prerequisites": prerequisites
-                })
-
-        return {
-            "completed_courses": completed_courses,
-            "recommendation_count": len(recommendations),
-            "recommended_courses": recommendations
-        }
+    except RuntimeError as error:
+        raise HTTPException(
+            status_code=503,
+            detail=str(error)
+        )
 
     except Exception as error:
         handle_dynamodb_error(error)

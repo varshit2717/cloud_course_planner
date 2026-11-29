@@ -1,0 +1,98 @@
+
+
+services:
+
+  gateway:
+    build: .
+    command:
+      - uvicorn
+      - backend.gateway:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+    ports:
+      - "127.0.0.1:8080:8000"
+    environment:
+      V1_URL: http://v1:8000
+      V2_URL: http://v2:8000
+      V2_PERCENT: ${V2_PERCENT:-0}
+      CANARY_ADMIN_TOKEN: ${CANARY_ADMIN_TOKEN}
+      CLOUDWATCH_LOGGING_ENABLED: "true"
+    depends_on:
+      - v1
+      - v2
+
+  v1:
+    build: .
+    command:
+      - uvicorn
+      - backend.v1_app:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+    environment:
+      AWS_DEFAULT_REGION: ca-central-1
+      CLOUDWATCH_LOGGING_ENABLED: "true"
+      CLOUDWATCH_LOG_OUTPUT: stdout
+    volumes:
+      - type: bind
+        source: ${USERPROFILE}/.aws
+        target: /root/.aws
+        read_only: true
+    expose:
+      - "8000"
+
+  v2:
+    build: .
+    command:
+      - uvicorn
+      - backend.v2_app:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+    env_file:
+      - .env
+    environment:
+      AWS_DEFAULT_REGION: ca-central-1
+      AWS_REGION: ca-central-1
+      BEDROCK_MODEL_ID: ca.amazon.nova-lite-v1:0
+      CANARY_INJECT_FAULT: ${CANARY_INJECT_FAULT:-0}
+      CLOUDWATCH_LOGGING_ENABLED: "true"
+      CLOUDWATCH_LOG_OUTPUT: stdout
+    volumes:
+      - type: bind
+        source: ${USERPROFILE}/.aws
+        target: /root/.aws
+        read_only: true
+    expose:
+      - "8000"
+
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      - gateway
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+volumes:
+  prometheus_data:
+  grafana_data:

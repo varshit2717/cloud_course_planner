@@ -1,0 +1,15 @@
+
+.venv/
+venv/
+.git/
+.gitignore
+.env
+.env.*
+__pycache__/
+*.pyc
+.pytest_cache/
+.vscode/
+.idea/
+.aws/
+*.pem
+*.key

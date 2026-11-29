@@ -1,0 +1,268 @@
+{
+  "widgets": [
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Request Count: v1 vs v2",
+        "region": "ca-central-1",
+        "view": "timeSeries",
+        "stacked": false,
+        "period": 60,
+        "stat": "Sum",
+        "metrics": [
+          [
+            "CloudCoursePlanner/Gateway",
+            "RequestCount",
+            "Version",
+            "v1"
+          ],
+          [
+            "CloudCoursePlanner/Gateway",
+            "RequestCount",
+            "Version",
+            "v2"
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 0,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "HTTP Error Rate (%)",
+        "region": "ca-central-1",
+        "view": "timeSeries",
+        "stacked": false,
+        "period": 60,
+        "stat": "Sum",
+        "metrics": [
+          [
+            "CloudCoursePlanner/Gateway",
+            "ErrorCount",
+            "Version",
+            "v1",
+            {
+              "id": "e1",
+              "visible": false
+            }
+          ],
+          [
+            "CloudCoursePlanner/Gateway",
+            "RequestCount",
+            "Version",
+            "v1",
+            {
+              "id": "r1",
+              "visible": false
+            }
+          ],
+          [
+            "CloudCoursePlanner/Gateway",
+            "ErrorCount",
+            "Version",
+            "v2",
+            {
+              "id": "e2",
+              "visible": false
+            }
+          ],
+          [
+            "CloudCoursePlanner/Gateway",
+            "RequestCount",
+            "Version",
+            "v2",
+            {
+              "id": "r2",
+              "visible": false
+            }
+          ],
+          [
+            {
+              "expression": "IF(r1>0,100*e1/r1,0)",
+              "label": "v1 Error Rate",
+              "id": "m1"
+            }
+          ],
+          [
+            {
+              "expression": "IF(r2>0,100*e2/r2,0)",
+              "label": "v2 Error Rate",
+              "id": "m2"
+            }
+          ]
+        ],
+        "yAxis": {
+          "left": {
+            "min": 0,
+            "max": 100
+          }
+        }
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 6,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "p95 Response Latency (ms)",
+        "region": "ca-central-1",
+        "view": "timeSeries",
+        "stacked": false,
+        "period": 60,
+        "stat": "p95",
+        "metrics": [
+          [
+            "CloudCoursePlanner/Gateway",
+            "LatencyMs",
+            "Version",
+            "v1"
+          ],
+          [
+            "CloudCoursePlanner/Gateway",
+            "LatencyMs",
+            "Version",
+            "v2"
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 6,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Canary Traffic Weight (%)",
+        "region": "ca-central-1",
+        "view": "timeSeries",
+        "stacked": false,
+        "period": 60,
+        "stat": "Maximum",
+        "metrics": [
+          [
+            "CloudCoursePlanner/Gateway",
+            "CanaryWeight"
+          ]
+        ],
+        "yAxis": {
+          "left": {
+            "min": 0,
+            "max": 100
+          }
+        }
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 12,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Rollback Events",
+        "region": "ca-central-1",
+        "view": "timeSeries",
+        "stacked": false,
+        "period": 60,
+        "stat": "Sum",
+        "metrics": [
+          [
+            "CloudCoursePlanner/Gateway",
+            "RollbackCount"
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 12,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Bedrock Token Consumption",
+        "region": "ca-central-1",
+        "view": "timeSeries",
+        "stacked": false,
+        "period": 60,
+        "stat": "Sum",
+        "metrics": [
+          [
+            "CloudCoursePlanner/Bedrock",
+            "InputTokens",
+            "Version",
+            "v2"
+          ],
+          [
+            "CloudCoursePlanner/Bedrock",
+            "OutputTokens",
+            "Version",
+            "v2"
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 18,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Estimated Bedrock Model Cost (USD)",
+        "region": "ca-central-1",
+        "view": "timeSeries",
+        "stacked": false,
+        "period": 60,
+        "stat": "Sum",
+        "metrics": [
+          [
+            "CloudCoursePlanner/Bedrock",
+            "ModelCostUSD",
+            "Version",
+            "v2"
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 18,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Correctness Checks",
+        "region": "ca-central-1",
+        "view": "timeSeries",
+        "stacked": false,
+        "period": 60,
+        "stat": "Sum",
+        "metrics": [
+          [
+            "CloudCoursePlanner/Gateway",
+            "CorrectnessPassed",
+            "Version",
+            "v2"
+          ],
+          [
+            "CloudCoursePlanner/Gateway",
+            "CorrectnessFailed",
+            "Version",
+            "v2"
+          ]
+        ]
+      }
+    }
+  ]
+}

@@ -5,12 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cloud Course Planner</title>
   <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/dashboard.css">
   <script src="/static/app.js" defer></script>
 </head>
 <body>
+  <aside class="sidebar" aria-label="Student navigation">
+    <a class="brand" href="/">CourseCloud</a>
+    <p>Student dashboard</p>
+    <nav>
+      <a href="#plan-title">Course planner</a>
+      <a href="#results-title">Recommendations</a>
+    </nav>
+  </aside>
   <main class="shell">
+    <div class="topbar">Student dashboard <span>Concordia graduate studies</span></div>
     <header class="hero">
-      <span class="eyebrow">Cloud Course Planner</span>
+      <span class="eyebrow">Electrical and Computer Engineering</span>
       <h1>Find courses you can take next.</h1>
       <p>Enter courses you have completed. We will compare them with the current catalog and show courses whose prerequisites are met.</p>
     </header>
@@ -22,7 +32,7 @@
       </div>
       <form id="planner-form">
         <label for="completed">Course codes</label>
-        <textarea id="completed" rows="4" placeholder="Example: COMP-6481, COEN-6313"></textarea>
+        <textarea id="completed" rows="4" placeholder="Example: ELEC-6851, COEN-6311"></textarea>
         <div class="actions"><button type="submit" id="submit">Find recommendations</button><span id="message" role="status" aria-live="polite"></span></div>
       </form>
     </section>

@@ -1,0 +1,42 @@
+:root {
+  --burgundy: #8a1538;
+  --wine: #521127;
+  color: #282330;
+  background: #f7f5f7;
+}
+
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 224px;
+  padding: 32px 22px;
+  color: white;
+  background: var(--wine);
+}
+
+.brand { color: white; font-size: 1.5rem; font-weight: 750; text-decoration: none; }
+.sidebar p { color: #e5bdcb; font-size: .88rem; }
+.sidebar nav { display: grid; gap: 8px; margin-top: 32px; }
+.sidebar nav a { color: white; text-decoration: none; padding: 12px; border-radius: 8px; }
+.sidebar nav a:hover, .sidebar nav a:focus-visible { background: #ffffff24; }
+.shell { max-width: none; margin-left: 224px; padding: 24px clamp(20px, 4vw, 56px) 40px; }
+.topbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 20px; font-weight: 700; }
+.topbar span { color: #685a65; font-weight: 500; }
+.hero { background: linear-gradient(125deg, var(--wine), var(--burgundy)); box-shadow: 0 12px 30px #52112724; }
+.eyebrow, .hero p { color: #f9dce6; }
+.panel, .course { border-color: #e8dce3; }
+.course { background: #fdfafb; }
+.course strong, .status, .version { color: var(--burgundy); }
+.status, .version { background: #f8eaf0; }
+[hidden] { display: none; }
+button { background: var(--burgundy); }
+button:hover { background: var(--wine); }
+textarea { outline-color: var(--burgundy); }
+.course-grid { grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); }
+
+@media (max-width: 760px) {
+  .sidebar { position: static; width: auto; padding: 18px 20px; }
+  .sidebar p { display: none; }
+  .sidebar nav { display: flex; flex-wrap: wrap; margin-top: 10px; }
+  .shell { margin-left: 0; }
+}

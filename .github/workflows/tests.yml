@@ -1,0 +1,50 @@
+
+name: Course Planner Automated Tests
+
+on:
+  push:
+    branches:
+      - main
+      - feature/bedrock-integration
+      - feature/automated-testing
+
+  pull_request:
+    branches:
+      - main
+      - feature/bedrock-integration
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Run Recommendation Tests
+    runs-on: ubuntu-latest
+
+    env:
+      AWS_DEFAULT_REGION: ca-central-1
+      AWS_REGION: ca-central-1
+      AWS_EC2_METADATA_DISABLED: "true"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install -r requirements-dev.txt
+
+      - name: Run automated tests
+        run: |
+          python -m pytest tests/test_recommendations.py -v

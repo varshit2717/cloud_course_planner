@@ -7,6 +7,7 @@ from backend.schemas.recommendation import (
     RecommendationResponse,
 )
 from backend.services.recommendation_v1 import (
+    UnknownCompletedCoursesError,
     recommend_courses_v1,
 )
 
@@ -31,6 +32,11 @@ def recommendations(
 
     try:
         return recommend_courses_v1(request.completed_courses)
+    except UnknownCompletedCoursesError as error:
+        raise HTTPException(
+            status_code=422,
+            detail=str(error),
+        ) from error
     except Exception:
         raise HTTPException(
             status_code=503,

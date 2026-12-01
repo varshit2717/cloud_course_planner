@@ -259,6 +259,7 @@ def retrieve_relevant_courses(question: str, limit: int = 5):
             for field in [
                 "course_id",
                 "name",
+                "course_name",
                 "title",
                 "description",
                 "department"

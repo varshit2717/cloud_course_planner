@@ -7,6 +7,7 @@ on:
       - main
       - feature/bedrock-integration
       - feature/automated-testing
+      - feature/cloudwatch-monitoring
 
   pull_request:
     branches:
@@ -47,4 +48,4 @@ jobs:
 
       - name: Run automated tests
         run: |
-          python -m pytest tests/test_recommendations.py -v
+          python -m pytest tests -v

@@ -5,6 +5,7 @@ import os
 import random
 import time
 from collections import deque
+from pathlib import Path
 
 from backend.monitoring.gateway_metrics import (
     record_gateway_request,
@@ -13,6 +14,8 @@ from backend.monitoring.gateway_metrics import (
 )
 
 import httpx
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi import (
     FastAPI,
     Header,
@@ -298,9 +301,16 @@ async def recommendations(
             status = backend.status_code
 
             if status != 200:
+                try:
+                    detail = backend.json().get(
+                        "detail",
+                        "Backend failed",
+                    )
+                except (ValueError, AttributeError):
+                    detail = "Backend failed"
                 raise HTTPException(
                     status_code=status,
-                    detail="Backend failed",
+                    detail=detail,
                 )
 
             result = RecommendationResponse.model_validate(
@@ -396,3 +406,11 @@ async def recommendations(
             status,
             elapsed * 1000,
         )
+
+
+FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(FRONTEND_DIR / "index.html")
+
+app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")

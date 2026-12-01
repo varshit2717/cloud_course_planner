@@ -18,10 +18,7 @@ from backend.services.course_service import (
 
 from backend.services.prerequisite_advisor import answer_prerequisite_question
 
-router = APIRouter(
-    prefix="/advisor",
-    tags=["AI Advisor"]
-)
+router = APIRouter()
 
 
 class AdvisorQuestion(BaseModel):
@@ -168,7 +165,7 @@ def answer_course_code_question(question: str, course: dict) -> str:
     question_lower = question.lower()
 
     course_id = course.get("course_id", "Unknown course")
-    title = course.get("title", "No title available")
+    title = course.get("course_name") or course.get("name") or course.get("title") or "No title available"
     credits = course.get("credits", "Not specified")
     description = course.get("description", "No description available")
     prerequisites = course.get("prerequisites", [])

@@ -1,18 +1,47 @@
-# Python virtual environment
+
+# Python virtual environments
 .venv/
+venv/
 
 # Python cache
 __pycache__/
 *.pyc
+.pytest_cache/
 
-# Environment variables / secrets
+# Environment variables and secrets
 .env
+.env.*
+!.env.example
+.aws/
+*.pem
+*.key
+credentials
+secrets.json
 
-# VS Code
+# IDE configuration
 .vscode/
+.idea/
 
 # Operating system files
 .DS_Store
 Thumbs.db
-# CloudWatch runtime logs
+
+# Runtime logs
 /logs/
+*.log
+*.jsonl
+
+# Temporary AWS deployment artifacts
+/bedrock-ecs-policy.json
+/ecs-authdiag-task.json
+/ecs-final-task.json
+/ecs-rollback-test.json
+
+# Temporary monitoring artifacts
+/monitoring/cloudwatch-test-events.json
+/monitoring/current-ecs-task.json
+/monitoring/ecs-log-groups-before.json
+/monitoring/ecs-secret-refresh.json
+/monitoring/ecs-task-definition-before.json
+/monitoring/ecs-task-definition-cloudwatch.json
+/monitoring/gateway-real-emf-test.json

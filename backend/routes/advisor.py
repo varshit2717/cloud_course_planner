@@ -4,9 +4,10 @@ import boto3
 dynamodb = boto3.resource("dynamodb", region_name="ca-central-1")
 courses_table = dynamodb.Table("Courses")
 
+from typing import Annotated
 from botocore.exceptions import ClientError
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
 
 from backend.services.llm_service import (
     ask_academic_advisor
@@ -22,7 +23,13 @@ router = APIRouter()
 
 
 class AdvisorQuestion(BaseModel):
-    question: str
+    question: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True,
+            min_length=1
+        )
+    ]
 
 
 class AdvisorResponse(BaseModel):

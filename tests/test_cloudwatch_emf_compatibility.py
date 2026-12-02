@@ -122,3 +122,48 @@ def test_bedrock_cost_emf(monkeypatch, capsys):
     )
 
     assert event["ModelCostUSD"] > 0
+
+def test_gateway_availability_metric_classification(
+    monkeypatch, capsys
+):
+    import json
+
+    from backend.monitoring.gateway_metrics import (
+        record_gateway_request,
+    )
+
+    monkeypatch.setenv(
+        "CLOUDWATCH_LOGGING_ENABLED", "true"
+    )
+
+    cases = [
+        # Status, eligible, validation error, service error
+        (200, 1, 0, 0),
+        (422, 0, 1, 0),
+        (502, 1, 0, 1),
+        (503, 1, 0, 1),
+        (504, 1, 0, 1),
+    ]
+
+    for status, eligible, validation, error in cases:
+
+        record_gateway_request(
+            version="v2",
+            status=status,
+            elapsed_seconds=0.125,
+        )
+
+        event = json.loads(
+            capsys.readouterr().out.strip()
+        )
+
+        assert event["RequestCount"] == 1
+        assert event["AvailabilityRequestCount"] == eligible
+        assert event["ValidationErrorCount"] == validation
+        assert event["ErrorCount"] == error
+        assert event["TimeoutCount"] == int(status == 504)
+
+        if eligible:
+            assert event["AvailabilityLatencyMs"] == 125.0
+        else:
+            assert "AvailabilityLatencyMs" not in event

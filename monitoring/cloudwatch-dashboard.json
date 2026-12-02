@@ -36,7 +36,7 @@
       "width": 12,
       "height": 6,
       "properties": {
-        "title": "HTTP Error Rate (%)",
+        "title": "Service Error Rate (%)",
         "region": "ca-central-1",
         "view": "timeSeries",
         "stacked": false,
@@ -55,7 +55,7 @@
           ],
           [
             "CloudCoursePlanner/Gateway",
-            "RequestCount",
+            "AvailabilityRequestCount",
             "Version",
             "v1",
             {
@@ -75,7 +75,7 @@
           ],
           [
             "CloudCoursePlanner/Gateway",
-            "RequestCount",
+            "AvailabilityRequestCount",
             "Version",
             "v2",
             {
@@ -85,14 +85,14 @@
           ],
           [
             {
-              "expression": "IF(r1>0,100*e1/r1,0)",
+              "expression": "IF(r1>0,100*e1/r1)",
               "label": "v1 Error Rate",
               "id": "m1"
             }
           ],
           [
             {
-              "expression": "IF(r2>0,100*e2/r2,0)",
+              "expression": "IF(r2>0,100*e2/r2)",
               "label": "v2 Error Rate",
               "id": "m2"
             }
@@ -122,13 +122,13 @@
         "metrics": [
           [
             "CloudCoursePlanner/Gateway",
-            "LatencyMs",
+            "AvailabilityLatencyMs",
             "Version",
             "v1"
           ],
           [
             "CloudCoursePlanner/Gateway",
-            "LatencyMs",
+            "AvailabilityLatencyMs",
             "Version",
             "v2"
           ]

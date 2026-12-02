@@ -43,20 +43,28 @@ widgets = [
     ),
 
     # HTTP errors divided by total requests
+        # Service errors divided by eligible requests
     widget(
-        "HTTP Error Rate (%)",
+        "Service Error Rate (%)",
         [
             [GATEWAY, "ErrorCount", "Version", "v1",
              {"id": "e1", "visible": False}],
-            [GATEWAY, "RequestCount", "Version", "v1",
+
+            [GATEWAY, "AvailabilityRequestCount",
+             "Version", "v1",
              {"id": "r1", "visible": False}],
+
             [GATEWAY, "ErrorCount", "Version", "v2",
              {"id": "e2", "visible": False}],
-            [GATEWAY, "RequestCount", "Version", "v2",
+
+            [GATEWAY, "AvailabilityRequestCount",
+             "Version", "v2",
              {"id": "r2", "visible": False}],
-            [{"expression": "IF(r1>0,100*e1/r1,0)",
+
+            [{"expression": "IF(r1>0,100*e1/r1)",
               "label": "v1 Error Rate", "id": "m1"}],
-            [{"expression": "IF(r2>0,100*e2/r2,0)",
+
+            [{"expression": "IF(r2>0,100*e2/r2)",
               "label": "v2 Error Rate", "id": "m2"}],
         ],
         12, 0,
@@ -67,8 +75,8 @@ widgets = [
     widget(
         "p95 Response Latency (ms)",
         [
-            [GATEWAY, "LatencyMs", "Version", "v1"],
-            [GATEWAY, "LatencyMs", "Version", "v2"],
+            [GATEWAY, "AvailabilityLatencyMs", "Version", "v1"],
+            [GATEWAY, "AvailabilityLatencyMs", "Version", "v2"],
         ],
         0, 6,
         statistic="p95",

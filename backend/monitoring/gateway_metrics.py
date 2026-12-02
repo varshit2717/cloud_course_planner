@@ -49,21 +49,37 @@ def record_gateway_request(
     status,
     elapsed_seconds
 ):
+    validation_error = status == 422
+    eligible = not validation_error
+
+    metrics = {
+        "RequestCount": 1,
+        "AvailabilityRequestCount": int(eligible),
+        "ValidationErrorCount": int(validation_error),
+        "ErrorCount": int(eligible and status != 200),
+        "TimeoutCount": int(status == 504),
+        "LatencyMs": round(
+            elapsed_seconds * 1000, 3
+        ),
+    }
+
+    units = {
+        "RequestCount": "Count",
+        "AvailabilityRequestCount": "Count",
+        "ValidationErrorCount": "Count",
+        "ErrorCount": "Count",
+        "TimeoutCount": "Count",
+        "LatencyMs": "Milliseconds",
+    }
+
+    # Match the canary latency evaluation population.
+    if eligible:
+        metrics["AvailabilityLatencyMs"] = metrics["LatencyMs"]
+        units["AvailabilityLatencyMs"] = "Milliseconds"
+
     emit_metrics(
-        metrics={
-            "RequestCount": 1,
-            "ErrorCount": int(status != 200 and status !=422),
-            "TimeoutCount": int(status == 504),
-            "LatencyMs": round(
-                elapsed_seconds * 1000, 3
-            )
-        },
-        units={
-            "RequestCount": "Count",
-            "ErrorCount": "Count",
-            "TimeoutCount": "Count",
-            "LatencyMs": "Milliseconds"
-        },
+        metrics=metrics,
+        units=units,
         dimensions={
             "Version": version
         },

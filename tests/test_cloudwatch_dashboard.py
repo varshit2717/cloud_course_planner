@@ -26,7 +26,7 @@ def test_dashboard_metrics_configuration():
 
     expected = {
         "Request Count: v1 vs v2",
-        "HTTP Error Rate (%)",
+        "Service Error Rate (%)",
         "p95 Response Latency (ms)",
         "Canary Traffic Weight (%)",
         "Rollback Events",
@@ -45,3 +45,41 @@ def test_dashboard_metrics_configuration():
 
     assert latency["properties"]["stat"] == "p95"
     assert latency["properties"]["region"] == "ca-central-1"
+
+def test_availability_error_rate_metrics():
+    dashboard = load_dashboard()
+
+    error_widget = next(
+        w for w in dashboard["widgets"]
+        if w["properties"]["title"] == "Service Error Rate (%)"
+    )
+
+    metrics = error_widget["properties"]["metrics"]
+
+    metric_names = [
+        metric[1]
+        for metric in metrics
+        if len(metric) > 1 and isinstance(metric[1], str)
+    ]
+
+    assert metric_names.count("AvailabilityRequestCount") == 2
+    assert metric_names.count("ErrorCount") == 2
+    assert "RequestCount" not in metric_names
+
+
+def test_availability_latency_metrics():
+    dashboard = load_dashboard()
+
+    latency_widget = next(
+        w for w in dashboard["widgets"]
+        if w["properties"]["title"] == "p95 Response Latency (ms)"
+    )
+
+    metrics = latency_widget["properties"]["metrics"]
+
+    assert len(metrics) == 2
+
+    for metric in metrics:
+        assert metric[1] == "AvailabilityLatencyMs"
+
+    assert latency_widget["properties"]["stat"] == "p95"

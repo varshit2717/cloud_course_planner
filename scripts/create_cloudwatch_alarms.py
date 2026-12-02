@@ -47,7 +47,7 @@ error_alarm = base_alarm(
 
 error_alarm["Metrics"] = [
     metric_query("errors", "ErrorCount"),
-    metric_query("requests", "RequestCount"),
+    metric_query("requests", "AvailabilityLatencyMs"),
     {
         "Id": "errorrate",
         "Expression": "IF(requests>=10,100*errors/requests,0)",
@@ -66,7 +66,7 @@ latency_alarm = base_alarm(
 
 latency_alarm.update({
     "Namespace": NAMESPACE,
-    "MetricName": "LatencyMs",
+    "MetricName": "AvailabilityLatencyMs",
     "Dimensions": VERSION,
     "ExtendedStatistic": "p95",
     "Period": 60,

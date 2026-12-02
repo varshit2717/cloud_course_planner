@@ -32,6 +32,7 @@ def record_bedrock_request_cost(
     model_id,
     input_tokens,
     output_tokens,
+    completed=True,
 ):
     """Record one completed recommendation's model cost."""
 
@@ -72,6 +73,14 @@ def record_bedrock_request_cost(
                     {
                         "Name": "RecommendationCount",
                         "Unit": "Count"
+                    },
+                    {
+                        "Name": "InferenceRequestCount",
+                        "Unit": "Count"
+                    },
+                    {
+                        "Name": "FailedInferenceRequestCount",
+                        "Unit": "Count"
                     }
                 ]
             }]
@@ -79,7 +88,9 @@ def record_bedrock_request_cost(
         "Version": "v2",
         "ModelId": model_id,
         "ModelCostUSD": cost,
-        "RecommendationCount": 1,
+        "RecommendationCount": int(completed),
+        "InferenceRequestCount": 1,
+        "FailedInferenceRequestCount": int(not completed),
         "TotalInputTokens": input_tokens,
         "TotalOutputTokens": output_tokens,
         "CostType": "EstimatedModelInference"

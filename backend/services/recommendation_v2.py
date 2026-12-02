@@ -78,6 +78,7 @@ def to_json_value(value):
     return json.loads(json.dumps(value, default=str))
 
 
+
 def recommend_courses_v2(completed_courses: list[str]) -> dict:
     """
     Bedrock AI Agent v2.
@@ -87,6 +88,7 @@ def recommend_courses_v2(completed_courses: list[str]) -> dict:
     - Eligibility is validated using v1 rules.
     - Student input remains authoritative.
     - The public response matches v1.
+    - Observed inference costs are recorded on success or failure.
     """
 
     normalized = normalize_and_validate_completed_courses(
@@ -128,192 +130,207 @@ def recommend_courses_v2(completed_courses: list[str]) -> dict:
     total_input_tokens = 0
     total_output_tokens = 0
 
-    for iteration in range(4):
-        # The model chooses a tool on its first turn.
-        # If eligibility has not been checked, require
-        # that specific tool on subsequent turns.
-        if validated_result is None and iteration > 0:
-            tool_choice = {
-                "tool": {"name": "find_eligible_courses"}
-            }
-        elif validated_result is None:
-            tool_choice = {"any": {}}
-        else:
-            tool_choice = {"auto": {}}
+    completed = False
+    usage_observed = False
 
-        try:
-            response = bedrock.converse(
-                modelId=MODEL_ID,
-                system=system_prompt,
-                messages=messages,
-                toolConfig={
-                    "tools": TOOLS,
-                    "toolChoice": tool_choice,
-                },
-                inferenceConfig={
-                    "maxTokens": 350,
-                    "temperature": 0,
-                },
-            )
+    try:
+        for iteration in range(4):
 
-        except (ClientError, BotoCoreError) as error:
-            raise RuntimeError(
-                f"Bedrock AI agent request failed: "
-                f"{type(error).__name__}"
-            ) from error
-
-        usage = response.get("usage", {})
-
-        record_bedrock_usage(
-            model_id=MODEL_ID,
-            usage=usage
-        )
-
-        total_input_tokens += usage.get(
-            "inputTokens", 0
-        )
-        total_output_tokens += usage.get(
-            "outputTokens", 0
-        )
-
-        print(
-            f"BEDROCK MODEL: {MODEL_ID}",
-            flush=True,
-        )
-        print(
-            f"BEDROCK STOP REASON: "
-            f"{response.get('stopReason')}",
-            flush=True,
-        )
-        print(
-            f"INPUT TOKENS THIS CALL: "
-            f"{usage.get('inputTokens', 0)}",
-            flush=True,
-        )
-        print(
-            f"OUTPUT TOKENS THIS CALL: "
-            f"{usage.get('outputTokens', 0)}",
-            flush=True,
-        )
-
-        assistant_message = response["output"]["message"]
-        stop_reason = response.get("stopReason")
-
-        if stop_reason == "end_turn":
-            if validated_result is None:
-                raise RuntimeError(
-                    "AI agent finished without running "
-                    "the eligibility tool."
-                )
-
-            print(
-                f"TOTAL INPUT TOKENS: "
-                f"{total_input_tokens}",
-                flush=True,
-            )
-            print(
-                f"TOTAL OUTPUT TOKENS: "
-                f"{total_output_tokens}",
-                flush=True,
-            )
-
-            record_bedrock_request_cost(
-                model_id=MODEL_ID,
-                input_tokens=total_input_tokens,
-                output_tokens=total_output_tokens,
-            )
-
-            return validated_result
-
-        if stop_reason != "tool_use":
-            raise RuntimeError(
-                f"Unexpected Bedrock stop reason: "
-                f"{stop_reason}"
-            )
-
-        # Preserve the assistant's tool requests.
-        messages.append(assistant_message)
-
-        tool_results = []
-
-        for block in assistant_message["content"]:
-            if "toolUse" not in block:
-                continue
-
-            tool_use = block["toolUse"]
-
-            tool_name = tool_use["name"]
-            tool_use_id = tool_use["toolUseId"]
-
-            print(
-                f"BEDROCK SELECTED TOOL: {tool_name}",
-                flush=True,
-            )
-
-            if tool_name == "get_course_catalog":
-                result = get_all_courses()
-
-            elif tool_name == "find_eligible_courses":
-                # The caller's completed courses are
-                # authoritative. Ignore any different
-                # course IDs proposed by the model.
-                result = recommend_courses_v1(normalized)
-                validated_result = result
-
-            else:
-                raise RuntimeError(
-                    f"Unknown AI agent tool: {tool_name}"
-                )
-
-
-            # Bedrock toolResult JSON must be an object.
-            # DynamoDB catalog results are lists, so wrap
-            # them in an object before returning to Bedrock.
-            if isinstance(result, list):
-                tool_output = {"courses": to_json_value(result)}
-            else:
-                tool_output = to_json_value(result)
-
-            tool_results.append({
-                "toolResult": {
-                    "toolUseId": tool_use_id,
-                    "content": [
-                        {"json": tool_output}
-                    ],
-                    "status": "success",
+            # Allow initial model-driven tool selection.
+            # Require eligibility evaluation on later turns.
+            if validated_result is None and iteration > 0:
+                tool_choice = {
+                    "tool": {"name": "find_eligible_courses"}
                 }
+            elif validated_result is None:
+                tool_choice = {"any": {}}
+            else:
+                tool_choice = {"auto": {}}
+
+            try:
+                response = bedrock.converse(
+                    modelId=MODEL_ID,
+                    system=system_prompt,
+                    messages=messages,
+                    toolConfig={
+                        "tools": TOOLS,
+                        "toolChoice": tool_choice,
+                    },
+                    inferenceConfig={
+                        "maxTokens": 350,
+                        "temperature": 0,
+                    },
+                )
+
+            except (ClientError, BotoCoreError) as error:
+                raise RuntimeError(
+                    f"Bedrock AI agent request failed: "
+                    f"{type(error).__name__}"
+                ) from error
+
+            usage = response.get("usage", {})
+
+            if (
+                "inputTokens" in usage
+                and "outputTokens" in usage
+            ):
+                usage_observed = True
+
+            total_input_tokens += usage.get(
+                "inputTokens", 0
+            )
+            total_output_tokens += usage.get(
+                "outputTokens", 0
+            )
+
+            record_bedrock_usage(
+                model_id=MODEL_ID,
+                usage=usage,
+            )
+
+            print(
+                f"BEDROCK MODEL: {MODEL_ID}",
+                flush=True,
+            )
+            print(
+                f"BEDROCK STOP REASON: "
+                f"{response.get('stopReason')}",
+                flush=True,
+            )
+            print(
+                f"INPUT TOKENS THIS CALL: "
+                f"{usage.get('inputTokens', 0)}",
+                flush=True,
+            )
+            print(
+                f"OUTPUT TOKENS THIS CALL: "
+                f"{usage.get('outputTokens', 0)}",
+                flush=True,
+            )
+
+            assistant_message = response["output"]["message"]
+            stop_reason = response.get("stopReason")
+
+            if stop_reason == "end_turn":
+                if validated_result is None:
+                    raise RuntimeError(
+                        "AI agent finished without running "
+                        "the eligibility tool."
+                    )
+
+                completed = True
+                return validated_result
+
+            if stop_reason != "tool_use":
+                raise RuntimeError(
+                    f"Unexpected Bedrock stop reason: "
+                    f"{stop_reason}"
+                )
+
+            messages.append(assistant_message)
+
+            tool_results = []
+
+            for block in assistant_message["content"]:
+
+                if "toolUse" not in block:
+                    continue
+
+                tool_use = block["toolUse"]
+
+                tool_name = tool_use["name"]
+                tool_use_id = tool_use["toolUseId"]
+
+                print(
+                    f"BEDROCK SELECTED TOOL: {tool_name}",
+                    flush=True,
+                )
+
+                if tool_name == "get_course_catalog":
+
+                    result = get_all_courses()
+
+                elif tool_name == "find_eligible_courses":
+
+                    # Student input remains authoritative.
+                    result = recommend_courses_v1(normalized)
+                    validated_result = result
+
+                else:
+                    raise RuntimeError(
+                        f"Unknown AI agent tool: {tool_name}"
+                    )
+
+                # Bedrock toolResult JSON must be an object.
+                if isinstance(result, list):
+                    tool_output = {
+                        "courses": to_json_value(result)
+                    }
+                else:
+                    tool_output = to_json_value(result)
+
+                tool_results.append({
+                    "toolResult": {
+                        "toolUseId": tool_use_id,
+                        "content": [
+                            {"json": tool_output}
+                        ],
+                        "status": "success",
+                    }
+                })
+
+            if not tool_results:
+                raise RuntimeError(
+                    "Bedrock requested tool use but "
+                    "returned no valid tool calls."
+                )
+
+            messages.append({
+                "role": "user",
+                "content": tool_results,
             })
 
-        if not tool_results:
+        if validated_result is None:
             raise RuntimeError(
-                "Bedrock requested tool use but "
-                "returned no valid tool calls."
+                "Bedrock agent failed to evaluate eligibility."
             )
 
-        # Bedrock expects tool results in a user message.
-        messages.append({
-            "role": "user",
-            "content": tool_results,
-        })
+        # Preserve the existing behavior when the agent
+        # reaches its iteration limit with a validated result.
+        completed = True
+        return validated_result
 
-    if validated_result is None:
-        raise RuntimeError(
-            "Bedrock agent failed to evaluate eligibility."
-        )
+    finally:
+        if usage_observed:
 
-    print(
-        f"TOTAL INPUT TOKENS: {total_input_tokens}",
-        flush=True,
-    )
-    print(
-        f"TOTAL OUTPUT TOKENS: {total_output_tokens}",
-        flush=True,
-    )
+            print(
+                f"TOTAL INPUT TOKENS: {total_input_tokens}",
+                flush=True,
+            )
 
-    record_bedrock_request_cost(
-        model_id=MODEL_ID,
-        input_tokens=total_input_tokens,
-        output_tokens=total_output_tokens,
-    )
+            print(
+                f"TOTAL OUTPUT TOKENS: {total_output_tokens}",
+                flush=True,
+            )
 
-    return validated_result
+            print(
+                f"AI REQUEST COMPLETED: {completed}",
+                flush=True,
+            )
+
+            try:
+                record_bedrock_request_cost(
+                    model_id=MODEL_ID,
+                    input_tokens=total_input_tokens,
+                    output_tokens=total_output_tokens,
+                    completed=completed,
+                )
+
+            except Exception as metric_error:
+                # Monitoring failures must not replace
+                # the original application outcome.
+                print(
+                    "BEDROCK COST METRIC ERROR: "
+                    f"{type(metric_error).__name__}",
+                    flush=True,
+                )

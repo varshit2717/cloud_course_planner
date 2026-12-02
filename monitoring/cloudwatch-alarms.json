@@ -32,7 +32,7 @@
         "MetricStat": {
           "Metric": {
             "Namespace": "CloudCoursePlanner/Gateway",
-            "MetricName": "RequestCount",
+            "MetricName": "AvailabilityLatencyMs",
             "Dimensions": [
               {
                 "Name": "Version",
@@ -63,7 +63,7 @@
     "TreatMissingData": "notBreaching",
     "ActionsEnabled": false,
     "Namespace": "CloudCoursePlanner/Gateway",
-    "MetricName": "LatencyMs",
+    "MetricName": "AvailabilityLatencyMs",
     "Dimensions": [
       {
         "Name": "Version",

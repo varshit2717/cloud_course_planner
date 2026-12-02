@@ -68,3 +68,33 @@ def test_missing_prices_do_not_emit_cost(monkeypatch, capsys):
     )
 
     assert capsys.readouterr().out == ""
+
+def test_failed_request_cost_emf(monkeypatch, capsys):
+
+    monkeypatch.setenv(
+        "CLOUDWATCH_LOGGING_ENABLED", "true"
+    )
+    monkeypatch.setenv(
+        "BEDROCK_INPUT_PRICE_PER_MILLION", "0.064"
+    )
+    monkeypatch.setenv(
+        "BEDROCK_OUTPUT_PRICE_PER_MILLION", "0.256"
+    )
+
+    record_bedrock_request_cost(
+        model_id="test-model",
+        input_tokens=1000,
+        output_tokens=500,
+        completed=False,
+    )
+
+    event = json.loads(capsys.readouterr().out)
+
+    assert event["RecommendationCount"] == 0
+    assert event["InferenceRequestCount"] == 1
+    assert event["FailedInferenceRequestCount"] == 1
+
+    assert event["TotalInputTokens"] == 1000
+    assert event["TotalOutputTokens"] == 500
+
+    assert abs(event["ModelCostUSD"] - 0.000192) < 1e-12

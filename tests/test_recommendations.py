@@ -313,3 +313,165 @@ def test_bedrock_catalog_list_wrapping(
 
     assert isinstance(catalog_result, dict)
     assert catalog_result["courses"] == COURSES
+
+
+def test_v2_records_cost_after_bedrock_failure(
+    mock_catalog, monkeypatch
+):
+    from botocore.exceptions import ClientError
+
+    costs = []
+    calls = []
+
+    def fake_converse(**kwargs):
+        calls.append(kwargs)
+
+        if len(calls) == 1:
+            return {
+                "stopReason": "tool_use",
+                "output": {
+                    "message": {
+                        "role": "assistant",
+                        "content": [{
+                            "toolUse": {
+                                "toolUseId": "test-1",
+                                "name": "find_eligible_courses",
+                                "input": {
+                                    "completed_courses": []
+                                },
+                            }
+                        }],
+                    }
+                },
+                "usage": {
+                    "inputTokens": 1000,
+                    "outputTokens": 50,
+                },
+            }
+
+        raise ClientError(
+            {
+                "Error": {
+                    "Code": "ThrottlingException",
+                    "Message": "Simulated Bedrock failure",
+                }
+            },
+            "Converse",
+        )
+
+    monkeypatch.setattr(
+        recommendation_v2.bedrock,
+        "converse",
+        fake_converse,
+    )
+
+    monkeypatch.setattr(
+        recommendation_v2,
+        "record_bedrock_request_cost",
+        lambda **kwargs: costs.append(kwargs),
+    )
+
+    with pytest.raises(
+        RuntimeError,
+        match="Bedrock AI agent request failed",
+    ):
+        recommendation_v2.recommend_courses_v2([])
+
+    assert len(calls) == 2
+    assert len(costs) == 1
+    assert costs[0]["input_tokens"] == 1000
+    assert costs[0]["output_tokens"] == 50
+    assert costs[0]["completed"] is False
+
+
+def test_v2_records_successful_cost_once(
+    mock_catalog, monkeypatch
+):
+    costs = []
+
+    responses = iter([
+        {
+            "stopReason": "tool_use",
+            "output": {
+                "message": {
+                    "role": "assistant",
+                    "content": [{
+                        "toolUse": {
+                            "toolUseId": "test-2",
+                            "name": "find_eligible_courses",
+                            "input": {
+                                "completed_courses": []
+                            },
+                        }
+                    }],
+                }
+            },
+            "usage": {
+                "inputTokens": 100,
+                "outputTokens": 20,
+            },
+        },
+        {
+            "stopReason": "end_turn",
+            "output": {
+                "message": {
+                    "role": "assistant",
+                    "content": [{"text": "Done"}],
+                }
+            },
+            "usage": {
+                "inputTokens": 200,
+                "outputTokens": 30,
+            },
+        },
+    ])
+
+    monkeypatch.setattr(
+        recommendation_v2.bedrock,
+        "converse",
+        lambda **kwargs: next(responses),
+    )
+
+    monkeypatch.setattr(
+        recommendation_v2,
+        "record_bedrock_request_cost",
+        lambda **kwargs: costs.append(kwargs),
+    )
+
+    result = recommendation_v2.recommend_courses_v2([])
+
+    assert result == recommendation_v1.recommend_courses_v1([])
+    assert len(costs) == 1
+    assert costs[0]["input_tokens"] == 300
+    assert costs[0]["output_tokens"] == 50
+    assert costs[0]["completed"] is True
+
+
+def test_v2_invalid_input_does_not_record_cost(
+    mock_catalog, monkeypatch
+):
+    costs = []
+
+    def unexpected_converse(**kwargs):
+        pytest.fail("Bedrock must not run for invalid input")
+
+    monkeypatch.setattr(
+        recommendation_v2.bedrock,
+        "converse",
+        unexpected_converse,
+    )
+
+    monkeypatch.setattr(
+        recommendation_v2,
+        "record_bedrock_request_cost",
+        lambda **kwargs: costs.append(kwargs),
+    )
+
+    with pytest.raises(
+        recommendation_v1.UnknownCompletedCoursesError
+    ):
+        recommendation_v2.recommend_courses_v2(
+            ["COEN-9999"]
+        )
+
+    assert costs == []

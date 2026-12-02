@@ -1,0 +1,302 @@
+﻿{
+    "openapi":  "3.1.0",
+    "info":  {
+                 "title":  "Cloud Course Planner Gateway",
+                 "version":  "0.1.0"
+             },
+    "paths":  {
+                  "/health":  {
+                                  "get":  {
+                                              "summary":  "Health",
+                                              "operationId":  "health_health_get",
+                                              "responses":  {
+                                                                "200":  {
+                                                                            "description":  "Successful Response",
+                                                                            "content":  {
+                                                                                            "application/json":  {
+                                                                                                                     "schema":  {
+
+                                                                                                                                }
+                                                                                                                 }
+                                                                                        }
+                                                                        }
+                                                            }
+                                          }
+                              },
+                  "/canary/status":  {
+                                         "get":  {
+                                                     "summary":  "Canary Status",
+                                                     "operationId":  "canary_status_canary_status_get",
+                                                     "responses":  {
+                                                                       "200":  {
+                                                                                   "description":  "Successful Response",
+                                                                                   "content":  {
+                                                                                                   "application/json":  {
+                                                                                                                            "schema":  {
+
+                                                                                                                                       }
+                                                                                                                        }
+                                                                                               }
+                                                                               }
+                                                                   }
+                                                 }
+                                     },
+                  "/admin/canary/{percentage}":  {
+                                                     "post":  {
+                                                                  "summary":  "Set Canary",
+                                                                  "operationId":  "set_canary_admin_canary__percentage__post",
+                                                                  "parameters":  [
+                                                                                     {
+                                                                                         "name":  "percentage",
+                                                                                         "in":  "path",
+                                                                                         "required":  true,
+                                                                                         "schema":  {
+                                                                                                        "type":  "integer",
+                                                                                                        "title":  "Percentage"
+                                                                                                    }
+                                                                                     },
+                                                                                     {
+                                                                                         "name":  "x-admin-token",
+                                                                                         "in":  "header",
+                                                                                         "required":  false,
+                                                                                         "schema":  {
+                                                                                                        "type":  "string",
+                                                                                                        "default":  "",
+                                                                                                        "title":  "X-Admin-Token"
+                                                                                                    }
+                                                                                     }
+                                                                                 ],
+                                                                  "responses":  {
+                                                                                    "200":  {
+                                                                                                "description":  "Successful Response",
+                                                                                                "content":  {
+                                                                                                                "application/json":  {
+                                                                                                                                         "schema":  {
+
+                                                                                                                                                    }
+                                                                                                                                     }
+                                                                                                            }
+                                                                                            },
+                                                                                    "422":  {
+                                                                                                "description":  "Validation Error",
+                                                                                                "content":  {
+                                                                                                                "application/json":  {
+                                                                                                                                         "schema":  {
+                                                                                                                                                        "$ref":  "#/components/schemas/HTTPValidationError"
+                                                                                                                                                    }
+                                                                                                                                     }
+                                                                                                            }
+                                                                                            }
+                                                                                }
+                                                              }
+                                                 },
+                  "/metrics":  {
+                                   "get":  {
+                                               "summary":  "Metrics",
+                                               "operationId":  "metrics_metrics_get",
+                                               "responses":  {
+                                                                 "200":  {
+                                                                             "description":  "Successful Response",
+                                                                             "content":  {
+                                                                                             "application/json":  {
+                                                                                                                      "schema":  {
+
+                                                                                                                                 }
+                                                                                                                  }
+                                                                                         }
+                                                                         }
+                                                             }
+                                           }
+                               },
+                  "/courses/recommendations":  {
+                                                   "post":  {
+                                                                "summary":  "Recommendations",
+                                                                "operationId":  "recommendations_courses_recommendations_post",
+                                                                "requestBody":  {
+                                                                                    "content":  {
+                                                                                                    "application/json":  {
+                                                                                                                             "schema":  {
+                                                                                                                                            "$ref":  "#/components/schemas/RecommendationRequest"
+                                                                                                                                        }
+                                                                                                                         }
+                                                                                                },
+                                                                                    "required":  true
+                                                                                },
+                                                                "responses":  {
+                                                                                  "200":  {
+                                                                                              "description":  "Successful Response",
+                                                                                              "content":  {
+                                                                                                              "application/json":  {
+                                                                                                                                       "schema":  {
+                                                                                                                                                      "$ref":  "#/components/schemas/RecommendationResponse"
+                                                                                                                                                  }
+                                                                                                                                   }
+                                                                                                          }
+                                                                                          },
+                                                                                  "422":  {
+                                                                                              "description":  "Validation Error",
+                                                                                              "content":  {
+                                                                                                              "application/json":  {
+                                                                                                                                       "schema":  {
+                                                                                                                                                      "$ref":  "#/components/schemas/HTTPValidationError"
+                                                                                                                                                  }
+                                                                                                                                   }
+                                                                                                          }
+                                                                                          }
+                                                                              }
+                                                            }
+                                               }
+              },
+    "components":  {
+                       "schemas":  {
+                                       "HTTPValidationError":  {
+                                                                   "properties":  {
+                                                                                      "detail":  {
+                                                                                                     "items":  {
+                                                                                                                   "$ref":  "#/components/schemas/ValidationError"
+                                                                                                               },
+                                                                                                     "type":  "array",
+                                                                                                     "title":  "Detail"
+                                                                                                 }
+                                                                                  },
+                                                                   "type":  "object",
+                                                                   "title":  "HTTPValidationError"
+                                                               },
+                                       "RecommendationRequest":  {
+                                                                     "properties":  {
+                                                                                        "completed_courses":  {
+                                                                                                                  "items":  {
+                                                                                                                                "type":  "string"
+                                                                                                                            },
+                                                                                                                  "type":  "array",
+                                                                                                                  "title":  "Completed Courses"
+                                                                                                              }
+                                                                                    },
+                                                                     "type":  "object",
+                                                                     "title":  "RecommendationRequest"
+                                                                 },
+                                       "RecommendationResponse":  {
+                                                                      "properties":  {
+                                                                                         "completed_courses":  {
+                                                                                                                   "items":  {
+                                                                                                                                 "type":  "string"
+                                                                                                                             },
+                                                                                                                   "type":  "array",
+                                                                                                                   "title":  "Completed Courses"
+                                                                                                               },
+                                                                                         "recommendation_count":  {
+                                                                                                                      "type":  "integer",
+                                                                                                                      "title":  "Recommendation Count"
+                                                                                                                  },
+                                                                                         "recommended_courses":  {
+                                                                                                                     "items":  {
+                                                                                                                                   "$ref":  "#/components/schemas/RecommendedCourse"
+                                                                                                                               },
+                                                                                                                     "type":  "array",
+                                                                                                                     "title":  "Recommended Courses"
+                                                                                                                 }
+                                                                                     },
+                                                                      "type":  "object",
+                                                                      "required":  [
+                                                                                       "completed_courses",
+                                                                                       "recommendation_count",
+                                                                                       "recommended_courses"
+                                                                                   ],
+                                                                      "title":  "RecommendationResponse"
+                                                                  },
+                                       "RecommendedCourse":  {
+                                                                 "properties":  {
+                                                                                    "course_id":  {
+                                                                                                      "type":  "string",
+                                                                                                      "title":  "Course Id"
+                                                                                                  },
+                                                                                    "course_name":  {
+                                                                                                        "type":  "string",
+                                                                                                        "title":  "Course Name"
+                                                                                                    },
+                                                                                    "department":  {
+                                                                                                       "anyOf":  [
+                                                                                                                     {
+                                                                                                                         "type":  "string"
+                                                                                                                     },
+                                                                                                                     {
+                                                                                                                         "type":  "null"
+                                                                                                                     }
+                                                                                                                 ],
+                                                                                                       "title":  "Department"
+                                                                                                   },
+                                                                                    "credits":  {
+                                                                                                    "anyOf":  [
+                                                                                                                  {
+                                                                                                                      "type":  "integer"
+                                                                                                                  },
+                                                                                                                  {
+                                                                                                                      "type":  "null"
+                                                                                                                  }
+                                                                                                              ],
+                                                                                                    "title":  "Credits"
+                                                                                                },
+                                                                                    "prerequisites":  {
+                                                                                                          "items":  {
+                                                                                                                        "type":  "string"
+                                                                                                                    },
+                                                                                                          "type":  "array",
+                                                                                                          "title":  "Prerequisites"
+                                                                                                      }
+                                                                                },
+                                                                 "type":  "object",
+                                                                 "required":  [
+                                                                                  "course_id",
+                                                                                  "course_name"
+                                                                              ],
+                                                                 "title":  "RecommendedCourse"
+                                                             },
+                                       "ValidationError":  {
+                                                               "properties":  {
+                                                                                  "loc":  {
+                                                                                              "items":  {
+                                                                                                            "anyOf":  [
+                                                                                                                          {
+                                                                                                                              "type":  "string"
+                                                                                                                          },
+                                                                                                                          {
+                                                                                                                              "type":  "integer"
+                                                                                                                          }
+                                                                                                                      ]
+                                                                                                        },
+                                                                                              "type":  "array",
+                                                                                              "title":  "Location"
+                                                                                          },
+                                                                                  "msg":  {
+                                                                                              "type":  "string",
+                                                                                              "title":  "Message"
+                                                                                          },
+                                                                                  "type":  {
+                                                                                               "type":  "string",
+                                                                                               "title":  "Error Type"
+                                                                                           },
+                                                                                  "input":  {
+                                                                                                "title":  "Input"
+                                                                                            },
+                                                                                  "ctx":  {
+                                                                                              "type":  "object",
+                                                                                              "title":  "Context"
+                                                                                          }
+                                                                              },
+                                                               "type":  "object",
+                                                               "required":  [
+                                                                                "loc",
+                                                                                "msg",
+                                                                                "type"
+                                                                            ],
+                                                               "title":  "ValidationError"
+                                                           }
+                                   }
+                   },
+    "servers":  [
+                    {
+                        "url":  "https://cl-bd80db73859645b0bc23771d568b8f25.ecs.ca-central-1.on.aws",
+                        "description":  "AWS Production"
+                    }
+                ]
+}

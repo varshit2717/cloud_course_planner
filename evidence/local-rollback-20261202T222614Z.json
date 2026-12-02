@@ -1,0 +1,187 @@
+{
+  "initial_state": {
+    "v1_percent": 100,
+    "v2_percent": 0,
+    "metrics": {
+      "samples": 0,
+      "error_rate": 0,
+      "p95_seconds": 0
+    },
+    "rollback_reason": null
+  },
+  "baseline": {
+    "status": 200,
+    "version": "v1",
+    "correct": true
+  },
+  "failure_requests": [
+    {
+      "request": 1,
+      "http_status": 503,
+      "gateway": {
+        "v1_percent": 0,
+        "v2_percent": 100,
+        "metrics": {
+          "samples": 1,
+          "error_rate": 1.0,
+          "p95_seconds": 0.01980646800075192
+        },
+        "rollback_reason": null
+      }
+    },
+    {
+      "request": 2,
+      "http_status": 503,
+      "gateway": {
+        "v1_percent": 0,
+        "v2_percent": 100,
+        "metrics": {
+          "samples": 2,
+          "error_rate": 1.0,
+          "p95_seconds": 0.01980646800075192
+        },
+        "rollback_reason": null
+      }
+    },
+    {
+      "request": 3,
+      "http_status": 503,
+      "gateway": {
+        "v1_percent": 0,
+        "v2_percent": 100,
+        "metrics": {
+          "samples": 3,
+          "error_rate": 1.0,
+          "p95_seconds": 0.01980646800075192
+        },
+        "rollback_reason": null
+      }
+    },
+    {
+      "request": 4,
+      "http_status": 503,
+      "gateway": {
+        "v1_percent": 0,
+        "v2_percent": 100,
+        "metrics": {
+          "samples": 4,
+          "error_rate": 1.0,
+          "p95_seconds": 0.01980646800075192
+        },
+        "rollback_reason": null
+      }
+    },
+    {
+      "request": 5,
+      "http_status": 503,
+      "gateway": {
+        "v1_percent": 0,
+        "v2_percent": 100,
+        "metrics": {
+          "samples": 5,
+          "error_rate": 1.0,
+          "p95_seconds": 0.01980646800075192
+        },
+        "rollback_reason": null
+      }
+    },
+    {
+      "request": 6,
+      "http_status": 503,
+      "gateway": {
+        "v1_percent": 0,
+        "v2_percent": 100,
+        "metrics": {
+          "samples": 6,
+          "error_rate": 1.0,
+          "p95_seconds": 0.01980646800075192
+        },
+        "rollback_reason": null
+      }
+    },
+    {
+      "request": 7,
+      "http_status": 503,
+      "gateway": {
+        "v1_percent": 0,
+        "v2_percent": 100,
+        "metrics": {
+          "samples": 7,
+          "error_rate": 1.0,
+          "p95_seconds": 0.01980646800075192
+        },
+        "rollback_reason": null
+      }
+    },
+    {
+      "request": 8,
+      "http_status": 503,
+      "gateway": {
+        "v1_percent": 0,
+        "v2_percent": 100,
+        "metrics": {
+          "samples": 8,
+          "error_rate": 1.0,
+          "p95_seconds": 0.01980646800075192
+        },
+        "rollback_reason": null
+      }
+    },
+    {
+      "request": 9,
+      "http_status": 503,
+      "gateway": {
+        "v1_percent": 0,
+        "v2_percent": 100,
+        "metrics": {
+          "samples": 9,
+          "error_rate": 1.0,
+          "p95_seconds": 0.01980646800075192
+        },
+        "rollback_reason": null
+      }
+    },
+    {
+      "request": 10,
+      "http_status": 503,
+      "gateway": {
+        "v1_percent": 100,
+        "v2_percent": 0,
+        "metrics": {
+          "samples": 10,
+          "error_rate": 1.0,
+          "p95_seconds": 0.01980646800075192
+        },
+        "rollback_reason": "v2 error-rate threshold exceeded"
+      }
+    }
+  ],
+  "rollback_state": {
+    "v1_percent": 100,
+    "v2_percent": 0,
+    "metrics": {
+      "samples": 10,
+      "error_rate": 1.0,
+      "p95_seconds": 0.01980646800075192
+    },
+    "rollback_reason": "v2 error-rate threshold exceeded"
+  },
+  "recovery": [
+    {
+      "status": 200,
+      "version": "v1",
+      "correct": true
+    },
+    {
+      "status": 200,
+      "version": "v1",
+      "correct": true
+    },
+    {
+      "status": 200,
+      "version": "v1",
+      "correct": true
+    }
+  ],
+  "passed": true
+}

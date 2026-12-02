@@ -1,0 +1,227 @@
+[
+  {
+    "weight": 0,
+    "start_ms": 1796248925821,
+    "end_ms": 1796249050817,
+    "planned": 240,
+    "sent": 240,
+    "successes": 240,
+    "correct": 240,
+    "availability": 1.0,
+    "client_p95_ms": 36.704,
+    "versions": {
+      "v1": {
+        "requests": 240,
+        "errors": 0,
+        "availability": 1.0,
+        "p95_ms": 28.294,
+        "model_cost_per_request": 0.0
+      },
+      "v2": {
+        "requests": 0,
+        "errors": 0,
+        "availability": null,
+        "p95_ms": null,
+        "model_cost_per_request": null
+      }
+    },
+    "cost_records": 0,
+    "bedrock_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "token_totals_match": true,
+    "estimated_model_cost_usd": 0,
+    "cumulative_model_cost_usd": 0.0,
+    "gateway_status": {
+      "v1_percent": 100,
+      "v2_percent": 0,
+      "metrics": {
+        "samples": 0,
+        "error_rate": 0,
+        "p95_seconds": 0
+      },
+      "rollback_reason": "Manual rollback"
+    },
+    "passed": true
+  },
+  {
+    "weight": 10,
+    "start_ms": 1796249051579,
+    "end_ms": 1796249177007,
+    "planned": 240,
+    "sent": 240,
+    "successes": 240,
+    "correct": 240,
+    "availability": 1.0,
+    "client_p95_ms": 1561.141,
+    "versions": {
+      "v1": {
+        "requests": 215,
+        "errors": 0,
+        "availability": 1.0,
+        "p95_ms": 27.98,
+        "model_cost_per_request": 0.0
+      },
+      "v2": {
+        "requests": 25,
+        "errors": 0,
+        "availability": 1.0,
+        "p95_ms": 1824.142,
+        "model_cost_per_request": 0.00020047616
+      }
+    },
+    "cost_records": 25,
+    "bedrock_calls": 66,
+    "input_tokens": 55955,
+    "output_tokens": 5589,
+    "token_totals_match": true,
+    "estimated_model_cost_usd": 0.005011904,
+    "cumulative_model_cost_usd": 0.005011904,
+    "gateway_status": {
+      "v1_percent": 90,
+      "v2_percent": 10,
+      "metrics": {
+        "samples": 25,
+        "error_rate": 0.0,
+        "p95_seconds": 1.8241424419993564
+      },
+      "rollback_reason": null
+    },
+    "passed": true
+  },
+  {
+    "weight": 25,
+    "start_ms": 1796249178089,
+    "end_ms": 1796249303100,
+    "planned": 240,
+    "sent": 240,
+    "successes": 240,
+    "correct": 240,
+    "availability": 1.0,
+    "client_p95_ms": 1624.054,
+    "versions": {
+      "v1": {
+        "requests": 178,
+        "errors": 0,
+        "availability": 1.0,
+        "p95_ms": 27.23,
+        "model_cost_per_request": 0.0
+      },
+      "v2": {
+        "requests": 62,
+        "errors": 0,
+        "availability": 1.0,
+        "p95_ms": 1733.679,
+        "model_cost_per_request": 0.0002114415483870968
+      }
+    },
+    "cost_records": 62,
+    "bedrock_calls": 170,
+    "input_tokens": 148978,
+    "output_tokens": 13964,
+    "token_totals_match": true,
+    "estimated_model_cost_usd": 0.013109376000000002,
+    "cumulative_model_cost_usd": 0.018121280000000003,
+    "gateway_status": {
+      "v1_percent": 75,
+      "v2_percent": 25,
+      "metrics": {
+        "samples": 62,
+        "error_rate": 0.0,
+        "p95_seconds": 1.7336789740002132
+      },
+      "rollback_reason": null
+    },
+    "passed": true
+  },
+  {
+    "weight": 50,
+    "start_ms": 1796249304371,
+    "end_ms": 1796249430335,
+    "planned": 240,
+    "sent": 240,
+    "successes": 240,
+    "correct": 240,
+    "availability": 1.0,
+    "client_p95_ms": 1771.902,
+    "versions": {
+      "v1": {
+        "requests": 112,
+        "errors": 0,
+        "availability": 1.0,
+        "p95_ms": 28.676,
+        "model_cost_per_request": 0.0
+      },
+      "v2": {
+        "requests": 128,
+        "errors": 0,
+        "availability": 1.0,
+        "p95_ms": 1807.92,
+        "model_cost_per_request": 0.00021254599999999993
+      }
+    },
+    "cost_records": 128,
+    "bedrock_calls": 352,
+    "input_tokens": 308376,
+    "output_tokens": 29179,
+    "token_totals_match": true,
+    "estimated_model_cost_usd": 0.02720588799999999,
+    "cumulative_model_cost_usd": 0.045327167999999994,
+    "gateway_status": {
+      "v1_percent": 50,
+      "v2_percent": 50,
+      "metrics": {
+        "samples": 100,
+        "error_rate": 0.0,
+        "p95_seconds": 1.7913532969996595
+      },
+      "rollback_reason": null
+    },
+    "passed": true
+  },
+  {
+    "weight": 100,
+    "start_ms": 1796249431634,
+    "end_ms": 1796249557468,
+    "planned": 240,
+    "sent": 240,
+    "successes": 239,
+    "correct": 239,
+    "availability": 0.9958333333333333,
+    "client_p95_ms": 2014.681,
+    "versions": {
+      "v1": {
+        "requests": 0,
+        "errors": 0,
+        "availability": null,
+        "p95_ms": null,
+        "model_cost_per_request": null
+      },
+      "v2": {
+        "requests": 240,
+        "errors": 1,
+        "availability": 0.9958333333333333,
+        "p95_ms": 2005.746,
+        "model_cost_per_request": 0.0002143592000000001
+      }
+    },
+    "cost_records": 240,
+    "bedrock_calls": 661,
+    "input_tokens": 580115,
+    "output_tokens": 55933,
+    "token_totals_match": true,
+    "estimated_model_cost_usd": 0.05144620800000003,
+    "cumulative_model_cost_usd": 0.09677337600000002,
+    "gateway_status": {
+      "v1_percent": 0,
+      "v2_percent": 100,
+      "metrics": {
+        "samples": 100,
+        "error_rate": 0.0,
+        "p95_seconds": 1.7633772099998168
+      },
+      "rollback_reason": null
+    },
+    "passed": true
+  }
+]

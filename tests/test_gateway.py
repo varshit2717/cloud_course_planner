@@ -140,6 +140,39 @@ def test_automatic_error_rate_rollback():
         "v2 error-rate threshold exceeded"
     )
 
+def test_automatic_latency_rollback():
+    gateway.v2_percent = 100
+
+    async def simulate_slow_requests():
+        for _ in range(gateway.MIN_SAMPLES):
+            await gateway.record_v2(
+                success=True,
+                latency=gateway.MAX_P95_SECONDS + 1,
+            )
+
+    asyncio.run(simulate_slow_requests())
+
+    assert gateway.v2_percent == 0
+    assert gateway.rollback_reason == (
+        "v2 p95 latency threshold exceeded"
+    )
+
+
+def test_healthy_canary_does_not_rollback():
+    gateway.v2_percent = 25
+
+    async def simulate_healthy_requests():
+        for _ in range(gateway.MIN_SAMPLES):
+            await gateway.record_v2(
+                success=True,
+                latency=1.5,
+            )
+
+    asyncio.run(simulate_healthy_requests())
+
+    assert gateway.v2_percent == 25
+    assert gateway.rollback_reason is None
+
 
 def test_correctness_failure_rollback():
 

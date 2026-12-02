@@ -52,7 +52,7 @@ def record_gateway_request(
     emit_metrics(
         metrics={
             "RequestCount": 1,
-            "ErrorCount": int(status != 200),
+            "ErrorCount": int(status != 200 and status !=422),
             "TimeoutCount": int(status == 504),
             "LatencyMs": round(
                 elapsed_seconds * 1000, 3

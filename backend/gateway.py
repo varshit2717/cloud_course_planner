@@ -393,7 +393,9 @@ async def recommendations(
             elapsed_seconds=elapsed
         )
 
-        if version == "v2":
+        # Exclude expected client validation errors
+        # from canary availability calculations.
+        if version == "v2" and status != 422:
             await record_v2(
                 success=(status == 200),
                 latency=elapsed,

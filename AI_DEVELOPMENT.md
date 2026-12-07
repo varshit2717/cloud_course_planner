@@ -432,3 +432,17 @@ security or Git history audit.
 
 12. Historical development prompts are represented by
     reconstructed examples rather than complete chat exports.
+
+## Standalone ECS canary controller
+
+The historical experiments above used the earlier external runner. This release prepares a standalone ECS controller with exclusive gateway ownership, 10-second heartbeats, a 60-second lease, and single-worker routing. The gateway fences late responses by stage. Promotion requires correlated gateway and Bedrock evidence and S3 persistence. Controller release and automatic rollback have separate CloudWatch events.
+
+The [AWS runbook](docs/canary-deployment.md) covers the exact workload, acceptance gates, ECS task definitions, IAM, successful migration, fault rollback, watchdog recovery, evidence collection, and the single-gateway constraint. Deployment and the live demonstrations await approval.
+
+Local validation produced `94 passed in 3.03s` from `python -m pytest -q`. The suite includes six release tests and mocked controller lifecycle, telemetry, S3, fault and watchdog scenarios. Python compilation, Docker Compose configuration, a Linux/amd64 image build, controller CLI and gateway container smoke tests, and the public OpenAPI comparison passed. AWS CLI schema validation passed for application, controller and isolated task definition payloads generated from revision 9. No ECS tasks or paid recommendation probes ran during validation.
+
+The read-only AWS review confirmed the active revision 9, one healthy serving gateway, the existing roles and log group, the ECR repository, and the private AES256 evidence bucket. The public gateway reported 100% v2 on December 3, 2026. Live preflight, isolated network routing and effective deployment permissions remain unverified.
+
+## Mandatory requirements 4 and 5
+
+The compliance release removes routing and version details from the student UI and ordinary API responses. The gateway retains authenticated experiment probes and private Prometheus and status endpoints. Both recommendation services still use the same schemas. The [compliance matrices and cost audit](docs/final-project-compliance.md) record the AWS budget dates and tags, the archived version-cost calculation, and the proposal for independently billable v1 and v2 tasks. The live rollout and AWS demonstrations remain pending.

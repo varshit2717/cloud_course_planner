@@ -5,7 +5,7 @@ import os
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
 
-from backend.monitoring.bedrock_metrics import record_bedrock_usage
+from backend.monitoring.bedrock_metrics import canary_probe, record_bedrock_usage
 
 from backend.monitoring.bedrock_cost import (
     record_bedrock_request_cost,
@@ -157,7 +157,7 @@ def recommend_courses_v2(completed_courses: list[str]) -> dict:
                         "toolChoice": tool_choice,
                     },
                     inferenceConfig={
-                        "maxTokens": 350,
+                        "maxTokens": 1024,
                         "temperature": 0,
                     },
                 )
@@ -169,6 +169,9 @@ def recommend_courses_v2(completed_courses: list[str]) -> dict:
                 ) from error
 
             usage = response.get("usage", {})
+            probe = canary_probe.get()
+            if probe is not None:
+                probe["calls"] += 1
 
             if (
                 "inputTokens" in usage

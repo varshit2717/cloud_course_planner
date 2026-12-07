@@ -1,11 +1,15 @@
 
 import asyncio
+import hmac
 import logging
 import os
 import random
+import re
 import time
 from collections import deque
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
+from uuid import uuid4
 
 from backend.monitoring.gateway_metrics import (
     record_gateway_request,
@@ -20,6 +24,7 @@ from fastapi import (
     FastAPI,
     Header,
     HTTPException,
+    Request,
     Response,
 )
 from prometheus_client import (
@@ -38,15 +43,11 @@ from backend.schemas.recommendation import (
 logger = logging.getLogger("canary_gateway")
 logging.basicConfig(level=logging.INFO)
 
-app = FastAPI(title="Cloud Course Planner Gateway")
-
 V1_URL = os.getenv("V1_URL", "http://localhost:8001")
 V2_URL = os.getenv("V2_URL", "http://localhost:8002")
 ADMIN_TOKEN = os.getenv("CANARY_ADMIN_TOKEN", "")
 
-v2_percent = int(os.getenv("V2_PERCENT", "0"))
-if not 0 <= v2_percent <= 100:
-    raise ValueError("Invalid V2_PERCENT")
+v2_percent = 0
 
 # Initial development thresholds
 MIN_SAMPLES = 10
@@ -57,6 +58,40 @@ MAX_P95_SECONDS = 30.0
 state_lock = asyncio.Lock()
 samples = deque(maxlen=100)
 rollback_reason = None
+
+WATCHDOG_ENABLED = (
+    os.getenv("CANARY_WATCHDOG_ENABLED", "false").lower()
+    == "true"
+)
+ISOLATED_GATEWAY = os.getenv("CANARY_ISOLATED_GATEWAY") == "1"
+
+HEARTBEAT_TIMEOUT = float(
+    os.getenv("CANARY_HEARTBEAT_TIMEOUT", "60")
+)
+
+WATCHDOG_INTERVAL = 5.0
+
+last_controller_heartbeat = None
+active_controller_id = None
+stage_id = uuid4().hex
+faulted_lease = None
+PROBE_ID = re.compile(r"[a-f0-9]{32}")
+
+
+@asynccontextmanager
+async def lifespan(app):
+    record_canary_state(v2_percent, event="startup")
+    task = asyncio.create_task(canary_watchdog()) if WATCHDOG_ENABLED else None
+    try:
+        yield
+    finally:
+        if task is not None:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
+
+
+app = FastAPI(title="Cloud Course Planner Gateway", lifespan=lifespan)
 
 REQUESTS = Counter(
     "course_requests",
@@ -91,8 +126,6 @@ ROLLBACKS = Counter(
 )
 
 CANARY_WEIGHT.set(v2_percent)
-
-record_canary_state(v2_percent)
 
 
 def percentile95(values):
@@ -138,30 +171,61 @@ def canonical(data):
     }
 
 
-def rollback(reason):
-    global v2_percent, rollback_reason
+def clear_lease():
+    global active_controller_id, last_controller_heartbeat, stage_id
+    active_controller_id = None
+    last_controller_heartbeat = None
+    stage_id = uuid4().hex
 
+
+def rollback(reason, *, event="automatic_rollback"):
+    global v2_percent, rollback_reason, faulted_lease
+    controller_id = active_controller_id
+    rolled_back_stage = stage_id
+    faulted_lease = (
+        (controller_id, rolled_back_stage)
+        if event == "automatic_rollback" and controller_id and ISOLATED_GATEWAY
+        else None
+    )
     v2_percent = 0
     rollback_reason = reason
+    clear_lease()
 
     CANARY_WEIGHT.set(0)
     ROLLBACKS.inc()
-
     record_canary_state(
-        percentage=0,
-        rollback=True,
-        reason=reason
+        0, rollback=True, reason=reason, event=event,
+        controller_id=controller_id, stage_id=rolled_back_stage,
     )
+    logger.error("CANARY ROLLBACK: %s", reason)
 
-    logger.error(
-        "CANARY ROLLBACK: %s",
-        reason
+
+def expire_lease():
+    """Called with the state lock held; invalidate expired baseline leases too."""
+    if not WATCHDOG_ENABLED:
+        return False
+    expired = (
+        last_controller_heartbeat is None
+        or time.monotonic() - last_controller_heartbeat >= HEARTBEAT_TIMEOUT
     )
+    if expired and v2_percent > 0:
+        rollback("Controller heartbeat expired")
+        return True
+    if expired and active_controller_id is not None:
+        clear_lease()
+    return False
 
 
-async def record_v2(success, latency, reason=None):
+def require_owner(controller_id, expected_stage=None):
+    if not controller_id or controller_id != active_controller_id:
+        raise HTTPException(409, "Controller does not own the active lease")
+    if expected_stage is not None and expected_stage != stage_id:
+        raise HTTPException(409, "Canary stage changed")
+
+
+async def record_v2(success, latency, reason=None, request_stage=None):
     async with state_lock:
-        if v2_percent == 0:
+        if v2_percent == 0 or (request_stage is not None and request_stage != stage_id):
             return
 
         samples.append({
@@ -186,11 +250,38 @@ async def record_v2(success, latency, reason=None):
 
 
 def require_admin(token):
-    if not ADMIN_TOKEN or token != ADMIN_TOKEN:
+    if not ADMIN_TOKEN or not hmac.compare_digest(token.encode(), ADMIN_TOKEN.encode()):
         raise HTTPException(
             status_code=403,
             detail="Invalid admin token",
         )
+
+
+@app.post("/admin/canary/release", include_in_schema=False)
+async def release_controller(
+    x_admin_token: str = Header(default=""),
+    x_controller_id: str = Header(default=""),
+    x_canary_outcome: str = Header(default="stopped"),
+):
+    global v2_percent
+    require_admin(x_admin_token)
+    if x_canary_outcome not in ("completed", "failed", "cancelled", "preflight", "stopped"):
+        raise HTTPException(400, "Invalid controller outcome")
+
+    async with state_lock:
+        require_owner(x_controller_id)
+        expire_lease()
+        require_owner(x_controller_id)
+        released_stage = stage_id
+        v2_percent = 0
+        clear_lease()
+        samples.clear()
+        CANARY_WEIGHT.set(0)
+        record_canary_state(
+            0, event="controller_release", controller_id=x_controller_id,
+            stage_id=released_stage, outcome=x_canary_outcome,
+        )
+        return {"status": "released", "v2_percent": 0, "v1_percent": 100}
 
 
 @app.get("/health")
@@ -198,8 +289,75 @@ def health():
     return {"status": "healthy"}
 
 
-@app.get("/canary/status")
-async def canary_status():
+async def check_controller_heartbeat():
+    async with state_lock:
+        return expire_lease()
+
+
+async def canary_watchdog():
+    while True:
+        await asyncio.sleep(WATCHDOG_INTERVAL)
+        await check_controller_heartbeat()
+
+
+@app.post("/admin/canary/register", include_in_schema=False)
+async def register_controller(
+    x_admin_token: str = Header(default=""),
+    x_controller_id: str = Header(default=""),
+):
+    global active_controller_id, last_controller_heartbeat, rollback_reason, stage_id, faulted_lease
+    require_admin(x_admin_token)
+    if not x_controller_id.strip():
+        raise HTTPException(400, "Controller ID required")
+
+    async with state_lock:
+        expire_lease()
+        if v2_percent != 0:
+            raise HTTPException(409, "Registration requires 100% v1")
+        if active_controller_id is not None:
+            raise HTTPException(409, "Another controller is active")
+
+        active_controller_id = x_controller_id
+        last_controller_heartbeat = time.monotonic()
+        rollback_reason = None
+        faulted_lease = None
+        samples.clear()
+        stage_id = uuid4().hex
+
+        return {
+            "status": "registered",
+            "controller_id": active_controller_id,
+            "watchdog_enabled": WATCHDOG_ENABLED,
+            "isolated_gateway": ISOLATED_GATEWAY,
+            "stage_id": stage_id,
+        }
+
+
+@app.post("/admin/canary/heartbeat", include_in_schema=False)
+async def controller_heartbeat(
+    x_admin_token: str = Header(default=""),
+    x_controller_id: str = Header(default=""),
+):
+    global last_controller_heartbeat
+    require_admin(x_admin_token)
+
+    async with state_lock:
+        require_owner(x_controller_id)
+        expire_lease()
+        require_owner(x_controller_id)
+        last_controller_heartbeat = time.monotonic()
+        return {
+            "status": "accepted",
+            "watchdog_enabled": WATCHDOG_ENABLED,
+            "timeout_seconds": HEARTBEAT_TIMEOUT,
+            "v2_percent": v2_percent,
+            "stage_id": stage_id,
+        }
+
+
+@app.get("/admin/canary/status", include_in_schema=False)
+async def canary_status(x_admin_token: str = Header(default="")):
+    require_admin(x_admin_token)
     async with state_lock:
         return {
             "v1_percent": 100 - v2_percent,
@@ -209,59 +367,49 @@ async def canary_status():
         }
 
 
-
-@app.post("/admin/canary/{percentage}")
+@app.post("/admin/canary/{percentage}", include_in_schema=False)
 async def set_canary(
     percentage: int,
     x_admin_token: str = Header(default=""),
+    x_controller_id: str = Header(default=""),
+    x_canary_stage: str | None = Header(default=None),
 ):
-    global v2_percent, rollback_reason
-
+    global v2_percent, rollback_reason, stage_id
     require_admin(x_admin_token)
-
     if percentage not in (0, 10, 25, 50, 100):
-        raise HTTPException(
-            status_code=400,
-            detail="Allowed percentages: 0, 10, 25, 50, 100",
-        )
+        raise HTTPException(400, "Allowed percentages: 0, 10, 25, 50, 100")
 
     async with state_lock:
+        if x_controller_id:
+            require_owner(x_controller_id, x_canary_stage)
+        expire_lease()
+        if x_controller_id or (percentage > 0 and (WATCHDOG_ENABLED or active_controller_id)):
+            require_owner(x_controller_id, x_canary_stage)
+            if percentage == 0 and v2_percent != 0:
+                raise HTTPException(409, "Use controller release to restore v1")
+        elif percentage == 0:
+            if v2_percent != 0:
+                rollback("Manual rollback", event="manual_rollback")
+            elif active_controller_id is not None:
+                clear_lease()
+            return {"v1_percent": 100, "v2_percent": 0, "stage_id": stage_id}
 
-        # Determine rollback before changing traffic.
-        is_rollback = (
-            percentage == 0 and v2_percent != 0
-        )
-
-        # Reset samples when changing canary stages.
         if percentage != v2_percent:
             samples.clear()
+            stage_id = uuid4().hex
             rollback_reason = None
-
-        # Record manual rollback.
-        if is_rollback:
-            ROLLBACKS.inc()
-            rollback_reason = "Manual rollback"
-
-        # Update traffic distribution.
         v2_percent = percentage
         CANARY_WEIGHT.set(percentage)
-
-        # Emit CloudWatch EMF metrics.
         record_canary_state(
-            percentage=percentage,
-            rollback=is_rollback,
-            reason=rollback_reason
+            percentage, event="stage", controller_id=active_controller_id, stage_id=stage_id,
         )
-
-    return {
-        "v1_percent": 100 - percentage,
-        "v2_percent": percentage,
-    }
+        return {"v1_percent": 100 - percentage, "v2_percent": percentage, "stage_id": stage_id}
 
 
-
-@app.get("/metrics")
-def metrics():
+@app.get("/metrics", include_in_schema=False)
+def metrics(authorization: str = Header(default="")):
+    scheme, _, token = authorization.partition(" ")
+    require_admin(token if scheme.lower() == "bearer" else "")
     return Response(
         content=generate_latest(),
         media_type=CONTENT_TYPE_LATEST,
@@ -275,8 +423,30 @@ def metrics():
 async def recommendations(
     request: RecommendationRequest,
     response: Response,
+    http_request: Request,
 ):
+    probe_id = http_request.headers.get("X-Canary-Request")
+    probe_stage = http_request.headers.get("X-Canary-Stage")
+    controller_id = http_request.headers.get("X-Controller-ID")
+    recovery = http_request.headers.get("X-Canary-Recovery")
     async with state_lock:
+        if any(value is not None for value in (probe_id, probe_stage, controller_id, recovery)):
+            require_admin(http_request.headers.get("X-Admin-Token", ""))
+            if not probe_id or not PROBE_ID.fullmatch(probe_id) or not probe_stage:
+                raise HTTPException(400, "Invalid canary probe")
+            if recovery is not None:
+                if (
+                    recovery != "1" or not ISOLATED_GATEWAY or active_controller_id is not None
+                    or v2_percent != 0 or faulted_lease != (controller_id, probe_stage)
+                ):
+                    raise HTTPException(409, "Isolated recovery probe unavailable")
+            else:
+                require_owner(controller_id, probe_stage)
+                expire_lease()
+                require_owner(controller_id, probe_stage)
+        else:
+            expire_lease()
+        request_stage = stage_id
         version = (
             "v2"
             if random.random() < v2_percent / 100
@@ -288,6 +458,14 @@ async def recommendations(
     status = 503
     failure_reason = None
     result = None
+    injected_fault = False
+    backend_headers = (
+        {"X-Canary-Request": probe_id, "X-Canary-Stage": request_stage}
+        if probe_id and version == "v2" else {}
+    )
+    probe_headers = (
+        {"X-Service-Version": version, "Cache-Control": "no-store"} if probe_id else {}
+    )
 
     try:
         async with httpx.AsyncClient(
@@ -296,21 +474,26 @@ async def recommendations(
             backend = await client.post(
                 f"{url}/courses/recommendations",
                 json=request.model_dump(),
+                **({"headers": backend_headers} if backend_headers else {}),
             )
 
             status = backend.status_code
 
             if status != 200:
-                try:
-                    detail = backend.json().get(
-                        "detail",
-                        "Backend failed",
-                    )
-                except (ValueError, AttributeError):
-                    detail = "Backend failed"
+                injected_fault = (
+                    version == "v2" and status == 503
+                    and backend.headers.get("X-Canary-Fault") == "injected"
+                )
+                detail = "Course recommendation service unavailable."
+                if status < 500:
+                    try:
+                        detail = backend.json().get("detail", "Recommendation request failed.")
+                    except (ValueError, AttributeError):
+                        detail = "Recommendation request failed."
                 raise HTTPException(
                     status_code=status,
                     detail=detail,
+                    headers=probe_headers,
                 )
 
             result = RecommendationResponse.model_validate(
@@ -350,17 +533,23 @@ async def recommendations(
                     status = 503
                     raise HTTPException(
                         status_code=503,
-                        detail="Canary correctness check failed",
+                        detail="Course recommendation service unavailable.",
+                        headers=probe_headers,
                     )
 
-            response.headers["X-Service-Version"] = version
+            response.headers.update(probe_headers)
             return result
+
+    except asyncio.CancelledError:
+        status = 503
+        raise
 
     except httpx.TimeoutException:
         status = 504
         raise HTTPException(
             status_code=504,
             detail="Backend timeout",
+            headers=probe_headers,
         )
 
     except httpx.RequestError:
@@ -368,6 +557,7 @@ async def recommendations(
         raise HTTPException(
             status_code=503,
             detail="Backend unavailable",
+            headers=probe_headers,
         )
 
     except (ValueError, KeyError, TypeError):
@@ -375,6 +565,7 @@ async def recommendations(
         raise HTTPException(
             status_code=502,
             detail="Invalid backend response",
+            headers=probe_headers,
         )
 
     finally:
@@ -390,7 +581,10 @@ async def recommendations(
         record_gateway_request(
             version=version,
             status=status,
-            elapsed_seconds=elapsed
+            elapsed_seconds=elapsed,
+            probe_id=probe_id,
+            stage_id=request_stage if probe_id else None,
+            injected_fault=injected_fault,
         )
 
         # Exclude expected client validation errors
@@ -400,6 +594,7 @@ async def recommendations(
                 success=(status == 200),
                 latency=elapsed,
                 reason=failure_reason,
+                request_stage=request_stage,
             )
 
         logger.info(

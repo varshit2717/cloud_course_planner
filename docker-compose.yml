@@ -16,8 +16,9 @@ services:
     environment:
       V1_URL: http://v1:8000
       V2_URL: http://v2:8000
-      V2_PERCENT: ${V2_PERCENT:-0}
       CANARY_ADMIN_TOKEN: ${CANARY_ADMIN_TOKEN}
+      CANARY_WATCHDOG_ENABLED: ${CANARY_WATCHDOG_ENABLED:-false}
+      CANARY_HEARTBEAT_TIMEOUT: "60"
       CLOUDWATCH_LOGGING_ENABLED: "true"
       CLOUDWATCH_LOG_OUTPUT: stdout
     depends_on:
@@ -74,6 +75,8 @@ services:
 
   prometheus:
     image: prom/prometheus:latest
+    secrets:
+      - canary_admin_token
     ports:
       - "127.0.0.1:9090:9090"
     volumes:
@@ -97,3 +100,7 @@ services:
 volumes:
   prometheus_data:
   grafana_data:
+
+secrets:
+  canary_admin_token:
+    environment: CANARY_ADMIN_TOKEN

@@ -5,6 +5,8 @@ global:
 scrape_configs:
   - job_name: "course-planner-gateway"
     metrics_path: /metrics
+    authorization:
+      credentials_file: /run/secrets/canary_admin_token
     static_configs:
       - targets:
           - "gateway:8000"

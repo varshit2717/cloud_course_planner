@@ -1,0 +1,20 @@
+{
+    "Version":  "2012-10-17",
+    "Statement":  [
+                      {
+                          "Effect":  "Allow",
+                          "Principal":  {
+                                            "Service":  "ecs-tasks.amazonaws.com"
+                                        },
+                          "Condition":  {
+                                            "ArnLike":  {
+                                                            "aws:SourceArn":  "arn:aws:ecs:ca-central-1:657749620689:*"
+                                                        },
+                                            "StringEquals":  {
+                                                                 "aws:SourceAccount":  "657749620689"
+                                                             }
+                                        },
+                          "Action":  "sts:AssumeRole"
+                      }
+                  ]
+}

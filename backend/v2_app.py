@@ -1,9 +1,10 @@
 import os
 import logging
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Request
 
 from backend.monitoring.cloudwatch import CloudWatchMiddleware
+from backend.monitoring.bedrock_metrics import canary_probe
 
 from backend.schemas.recommendation import (
     RecommendationRequest,
@@ -19,16 +20,13 @@ from backend.services.recommendation_v1 import (
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Course Recommendations v2")
+app = FastAPI(title="Course Recommendations")
 app.add_middleware(CloudWatchMiddleware, version="v2")
 
 
 @app.get("/health")
 def health():
-    return {
-        "status": "healthy",
-        "version": "v2"
-    }
+    return {"status": "healthy"}
 
 
 @app.post(
@@ -37,10 +35,8 @@ def health():
 )
 def recommendations(
     request: RecommendationRequest,
-    response: Response,
+    http_request: Request,
 ):
-    response.headers["X-Service-Version"] = "v2"
-
     # ----------------------------------------
     # CANARY FAULT INJECTION
     # ----------------------------------------
@@ -55,13 +51,20 @@ def recommendations(
 
         raise HTTPException(
             status_code=503,
-            detail="Injected failure for canary testing"
+            detail="Course recommendation service unavailable.",
+            headers={"X-Canary-Fault": "injected"},
         )
 
     # ----------------------------------------
     # NORMAL AI AGENT EXECUTION
     # ----------------------------------------
 
+    request_id = http_request.headers.get("X-Canary-Request")
+    stage_id = http_request.headers.get("X-Canary-Stage")
+    context = canary_probe.set(
+        {"request_id": request_id, "stage_id": stage_id, "calls": 0}
+        if request_id and stage_id else None
+    )
     try:
         return recommend_courses_v2(
             request.completed_courses
@@ -83,5 +86,7 @@ def recommendations(
 
         raise HTTPException(
             status_code=503,
-            detail="AI recommendation service unavailable."
+            detail="Course recommendation service unavailable."
         )
+    finally:
+        canary_probe.reset(context)

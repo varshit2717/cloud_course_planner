@@ -47,7 +47,11 @@ def emit_metrics(metrics, units, dimensions=None, properties=None):
 def record_gateway_request(
     version,
     status,
-    elapsed_seconds
+    elapsed_seconds,
+    *,
+    probe_id=None,
+    stage_id=None,
+    injected_fault=False,
 ):
     validation_error = status == 422
     eligible = not validation_error
@@ -84,7 +88,9 @@ def record_gateway_request(
             "Version": version
         },
         properties={
-            "StatusCode": status
+            "StatusCode": status,
+            **({"CanaryRequestId": probe_id, "CanaryStageId": stage_id} if probe_id else {}),
+            **({"InjectedFault": True} if injected_fault else {}),
         }
     )
 
@@ -111,7 +117,12 @@ def record_correctness(passed):
 def record_canary_state(
     percentage,
     rollback=False,
-    reason=None
+    reason=None,
+    *,
+    event=None,
+    controller_id=None,
+    stage_id=None,
+    outcome=None,
 ):
     emit_metrics(
         metrics={
@@ -123,6 +134,10 @@ def record_canary_state(
             "RollbackCount": "Count"
         },
         properties={
-            "RollbackReason": reason or ""
+            "RollbackReason": reason or "",
+            "CanaryEvent": event or "",
+            "CanaryControllerId": controller_id or "",
+            "CanaryStageId": stage_id or "",
+            "ControllerOutcome": outcome or "",
         }
     )

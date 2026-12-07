@@ -4,7 +4,7 @@ A FastAPI course recommendation service using a DynamoDB course catalog. The det
 
 ## Web UI
 
-The gateway serves a simple course planner at `/`. Enter completed course codes and submit to `POST /courses/recommendations`. The page shows the serving version from the `X-Service-Version` response header and the current traffic split from `/canary/status`. API documentation remains at `/docs`.
+The gateway serves the course planner at `/`. Enter completed course codes and submit to `POST /courses/recommendations`. Both backends use the same public request and response schemas. Routing and version details are visible only through authenticated experiment and monitoring interfaces. Public API documentation is at `/docs`.
 
 ## Local run
 
@@ -40,4 +40,14 @@ Publishing requires `cloudwatch:PutDashboard` and `cloudwatch:PutMetricAlarm`. T
 
 ## Deployment status
 
-On November 23, 2026, ECS Express Mode deployed task definition `cloud-course-planner-canary:2` in `ca-central-1`. Its gateway, v1, and v2 containers all reported healthy. The public [course planner](https://cl-bd80db73859645b0bc23771d568b8f25.ecs.ca-central-1.on.aws/) served the UI and a v1 recommendation successfully. `/canary/status` still reported 100% v1 / 0% v2, so a successful v2 recommendation remains unverified. CloudWatch dashboard `CloudCoursePlanner-Monitoring` and the three `CCP-v2-*` alarms exist; the alarms have actions disabled and send no notifications. Gateway EMF events were verified in CloudWatch Logs.
+On December 5, 2026, the public [course planner](https://cl-bd80db73859645b0bc23771d568b8f25.ecs.ca-central-1.on.aws/) reached steady state on ECS `cloud-course-planner-canary:10` in `ca-central-1`. The live canary passed all five gates, verified 1,200 correct requests across v1 and v2, and restored 100% v1. Revision 9 is available for ECS recovery. The [final compliance report](docs/final-project-compliance.md) contains the deployment evidence and December 7 demonstration instructions.
+
+The November 23, 2026 revision 2 deployment served the UI and a healthy v1 recommendation with 100% v1 traffic. CloudWatch gateway EMF events were observed, and the three `CCP-v2-*` alarms had actions disabled. The retrospective found earlier ECS activity on October 27, 2026.
+
+## Automated ECS canary controller
+
+The standalone Fargate controller evaluates 0%, 10%, 25%, 50% and 100% v2 at 2 requests per second for 120 seconds per stage. It checks its gateway lease, reconciles tagged probes with CloudWatch, and persists evidence to S3 before promotion. The gateway independently rolls back on application failure or heartbeat expiry and restores v1 on successful controller release.
+
+Use the [deployment and experiment runbook](docs/canary-deployment.md) for AWS verification, task definitions, IAM, preflight, automatic migration and isolated rollback. The [final cloud execution plan](docs/final-cloud-execution-plan.md) covers split-task billing and CUR verification.
+
+The [Requirements 4 and 5 compliance report](docs/final-project-compliance.md) records the API checks, AWS budget evidence, live tag audit, version cost report, and remaining deployment and billing gaps.

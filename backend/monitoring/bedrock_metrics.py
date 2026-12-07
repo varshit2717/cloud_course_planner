@@ -2,6 +2,10 @@
 import json
 import os
 import time
+from contextvars import ContextVar
+
+
+canary_probe = ContextVar("canary_probe", default=None)
 
 
 def record_bedrock_usage(model_id, usage):
@@ -45,5 +49,13 @@ def record_bedrock_usage(model_id, usage):
         "InputTokens": input_tokens,
         "OutputTokens": output_tokens
     }
+    probe = canary_probe.get()
+    if probe is not None:
+        event.update(
+            CanaryRequestId=probe["request_id"],
+            CanaryStageId=probe["stage_id"],
+            BedrockCallIndex=probe["calls"],
+            UsageComplete="inputTokens" in usage and "outputTokens" in usage,
+        )
 
     print(json.dumps(event), flush=True)

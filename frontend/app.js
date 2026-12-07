@@ -4,19 +4,6 @@ const button = document.querySelector('#submit');
 const message = document.querySelector('#message');
 const summary = document.querySelector('#summary');
 const results = document.querySelector('#results');
-const version = document.querySelector('#version');
-const canary = document.querySelector('#canary');
-
-async function loadStatus() {
-  try {
-    const response = await fetch('/canary/status');
-    if (!response.ok) throw new Error('status unavailable');
-    const status = await response.json();
-    canary.textContent = `Service online · v2 traffic ${status.v2_percent}%`;
-  } catch {
-    canary.textContent = 'Service status unavailable';
-  }
-}
 
 function addCourse(course) {
   const card = document.createElement('article');
@@ -40,7 +27,6 @@ form.addEventListener('submit', async (event) => {
   message.textContent = '';
   summary.textContent = 'Checking the catalog…';
   results.replaceChildren();
-  version.hidden = true;
   try {
     const response = await fetch('/courses/recommendations', {
       method: 'POST',
@@ -53,15 +39,10 @@ form.addEventListener('submit', async (event) => {
     summary.textContent = `${courses.length} course${courses.length === 1 ? '' : 's'} available based on your completed courses.`;
     if (courses.length) courses.forEach(addCourse);
     else results.textContent = 'No eligible courses were found for this selection.';
-    const servedBy = response.headers.get('X-Service-Version');
-    if (servedBy) { version.textContent = `Served by ${servedBy}`; version.hidden = false; }
   } catch (error) {
     summary.textContent = 'Could not load recommendations.';
     message.textContent = error.message;
   } finally {
     button.disabled = false;
-    loadStatus();
   }
 });
-
-loadStatus();

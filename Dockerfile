@@ -9,6 +9,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY backend/ ./backend/
 COPY frontend/ ./frontend/
+COPY scripts/run_canary_experiment.py ./scripts/run_canary_experiment.py
 
 EXPOSE 8000
 

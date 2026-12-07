@@ -1,5 +1,5 @@
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException
 from backend.monitoring.cloudwatch import CloudWatchMiddleware
 
 from backend.schemas.recommendation import (
@@ -11,13 +11,13 @@ from backend.services.recommendation_v1 import (
     recommend_courses_v1,
 )
 
-app = FastAPI(title="Course Recommendations v1")
+app = FastAPI(title="Course Recommendations")
 app.add_middleware(CloudWatchMiddleware, version="v1")
 
 
 @app.get("/health")
 def health():
-    return {"status": "healthy", "version": "v1"}
+    return {"status": "healthy"}
 
 
 @app.post(
@@ -26,10 +26,7 @@ def health():
 )
 def recommendations(
     request: RecommendationRequest,
-    response: Response,
 ):
-    response.headers["X-Service-Version"] = "v1"
-
     try:
         return recommend_courses_v1(request.completed_courses)
     except UnknownCompletedCoursesError as error:

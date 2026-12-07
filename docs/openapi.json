@@ -1,4 +1,4 @@
-﻿{
+{
     "openapi":  "3.1.0",
     "info":  {
                  "title":  "Cloud Course Planner Gateway",
@@ -23,91 +23,6 @@
                                                             }
                                           }
                               },
-                  "/canary/status":  {
-                                         "get":  {
-                                                     "summary":  "Canary Status",
-                                                     "operationId":  "canary_status_canary_status_get",
-                                                     "responses":  {
-                                                                       "200":  {
-                                                                                   "description":  "Successful Response",
-                                                                                   "content":  {
-                                                                                                   "application/json":  {
-                                                                                                                            "schema":  {
-
-                                                                                                                                       }
-                                                                                                                        }
-                                                                                               }
-                                                                               }
-                                                                   }
-                                                 }
-                                     },
-                  "/admin/canary/{percentage}":  {
-                                                     "post":  {
-                                                                  "summary":  "Set Canary",
-                                                                  "operationId":  "set_canary_admin_canary__percentage__post",
-                                                                  "parameters":  [
-                                                                                     {
-                                                                                         "name":  "percentage",
-                                                                                         "in":  "path",
-                                                                                         "required":  true,
-                                                                                         "schema":  {
-                                                                                                        "type":  "integer",
-                                                                                                        "title":  "Percentage"
-                                                                                                    }
-                                                                                     },
-                                                                                     {
-                                                                                         "name":  "x-admin-token",
-                                                                                         "in":  "header",
-                                                                                         "required":  false,
-                                                                                         "schema":  {
-                                                                                                        "type":  "string",
-                                                                                                        "default":  "",
-                                                                                                        "title":  "X-Admin-Token"
-                                                                                                    }
-                                                                                     }
-                                                                                 ],
-                                                                  "responses":  {
-                                                                                    "200":  {
-                                                                                                "description":  "Successful Response",
-                                                                                                "content":  {
-                                                                                                                "application/json":  {
-                                                                                                                                         "schema":  {
-
-                                                                                                                                                    }
-                                                                                                                                     }
-                                                                                                            }
-                                                                                            },
-                                                                                    "422":  {
-                                                                                                "description":  "Validation Error",
-                                                                                                "content":  {
-                                                                                                                "application/json":  {
-                                                                                                                                         "schema":  {
-                                                                                                                                                        "$ref":  "#/components/schemas/HTTPValidationError"
-                                                                                                                                                    }
-                                                                                                                                     }
-                                                                                                            }
-                                                                                            }
-                                                                                }
-                                                              }
-                                                 },
-                  "/metrics":  {
-                                   "get":  {
-                                               "summary":  "Metrics",
-                                               "operationId":  "metrics_metrics_get",
-                                               "responses":  {
-                                                                 "200":  {
-                                                                             "description":  "Successful Response",
-                                                                             "content":  {
-                                                                                             "application/json":  {
-                                                                                                                      "schema":  {
-
-                                                                                                                                 }
-                                                                                                                  }
-                                                                                         }
-                                                                         }
-                                                             }
-                                           }
-                               },
                   "/courses/recommendations":  {
                                                    "post":  {
                                                                 "summary":  "Recommendations",

@@ -13,3 +13,7 @@ __pycache__/
 .aws/
 *.pem
 *.key
+
+evidence/
+logs/
+.canary-deploy/

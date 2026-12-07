@@ -45,3 +45,7 @@ Thumbs.db
 /monitoring/ecs-task-definition-before.json
 /monitoring/ecs-task-definition-cloudwatch.json
 /monitoring/gateway-real-emf-test.json
+/.canary-deploy/
+
+# Local experiment evidence and billing records
+/evidence/

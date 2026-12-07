@@ -4,6 +4,8 @@ import os
 import time
 from decimal import Decimal
 
+from backend.monitoring.bedrock_metrics import canary_probe
+
 
 def estimate_cost_usd(
     input_tokens,
@@ -95,5 +97,12 @@ def record_bedrock_request_cost(
         "TotalOutputTokens": output_tokens,
         "CostType": "EstimatedModelInference"
     }
+    probe = canary_probe.get()
+    if probe is not None:
+        event.update(
+            CanaryRequestId=probe["request_id"],
+            CanaryStageId=probe["stage_id"],
+            ExpectedBedrockCalls=probe["calls"],
+        )
 
     print(json.dumps(event), flush=True)
